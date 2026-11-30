@@ -1,4 +1,5 @@
-{{- /* App Runtime external surface: wildcard certificate + fixed Ingress for gateway mode (dynamic mode Ingresses are created on the fly by infra-service). */}}
+{{- /* App Runtime external surface: wildcard certificate + fixed Ingress for gateway mode (dynamic mode Ingresses are created on the fly by infra-service).
+       The fixed Ingress can be turned off with appRuntime.ingress.enabled=false while the certificate stays. */}}
 {{- if and .Values.appRuntime.enabled (not (include "teable-infra.externalEntry" .)) }}
 {{- $runtime := .Values.appRuntime }}
 {{- $namespace := $runtime.namespace | default "app-deploy" }}
@@ -31,7 +32,7 @@ spec:
     {{- toYaml ($runtime.ingress.tls.certificate.dnsNames | default (list ($runtime.ingress.wildcardDomain | default (include "teable-infra.appWildcard" $)))) | nindent 4 }}
 ---
 {{- end }}
-{{- if eq $ingressMode "gateway" }}
+{{- if and (eq $ingressMode "gateway") (ne (toString $runtime.ingress.enabled) "false") }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

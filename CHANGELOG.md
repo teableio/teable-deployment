@@ -19,6 +19,10 @@ release's `versions.yaml`. Hot-swappable; no action needed.
   start-up. Restricted deploy accounts: have your admin re-apply `cluster-rbac.yaml`.
 - **Helm: extra environment variables for the sandbox ingress gateway
   (`opensandbox-server.server.gateway.env`).** Optional. No action needed.
+- **Helm: the app wildcard Ingress can be turned off.** New value
+  `appRuntime.ingress.enabled` (default `true`). In gateway mode, set it to `false` when
+  another entry, such as Gateway API routes you manage, serves the app wildcard domain; the
+  wildcard certificate is still issued. No action needed.
 
 ## v2026.11.31 - 2026-11-27
 

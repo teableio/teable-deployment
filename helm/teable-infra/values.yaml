@@ -398,6 +398,10 @@ appRuntime:
     tolerations: []
   ingress:
     mode: dynamic
+    # Gateway mode only: render the fixed wildcard Ingress to infra-service. Set false when
+    # another entry (for example Gateway API routes you manage) serves the app wildcard
+    # domain. The wildcard certificate (tls.certificate) is still issued either way.
+    enabled: true
     className: nginx
     # Blank: derived from global.baseDomain (app.<base>); falls back to app.example.com.
     domain: ""
