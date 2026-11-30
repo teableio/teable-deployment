@@ -68,13 +68,18 @@ spec:
             # key material (the running process still receives it as a flag).
             - "--secure-access-keys=$(SECURE_ACCESS_KEYS)"
 {{- end }}
-{{- if include "opensandbox-server.secureAccessEnabled" . }}
+{{- if or (include "opensandbox-server.secureAccessEnabled" .) .Values.server.gateway.env }}
           env:
+{{- if include "opensandbox-server.secureAccessEnabled" . }}
             - name: SECURE_ACCESS_KEYS
               valueFrom:
                 secretKeyRef:
                   name: {{ include "opensandbox-server.secureAccessSecretName" . }}
                   key: keys
+{{- end }}
+{{- with .Values.server.gateway.env }}
+            {{- toYaml . | nindent 12 }}
+{{- end }}
 {{- end }}
           ports:
             - name: http

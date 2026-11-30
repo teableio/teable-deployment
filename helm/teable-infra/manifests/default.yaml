@@ -679,6 +679,16 @@ rules:
   - patch
   - update
   - watch
+- apiGroups:
+  - sandbox.fast.io
+  resources:
+  - sandboxes
+  - sandboxsnapshots
+  - sandboxtemplates
+  verbs:
+  - get
+  - list
+  - watch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -1593,7 +1603,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secure-access: 01e7259225dbfd0c4d71790e10241b01f57fe9235aa8476fc36543753159b47d
+        checksum/secure-access: a2ae788413e1e365a2f53d4b0494caf2260c89500e71451152e879d22dad7f4f
       labels:
         app.kubernetes.io/name: opensandbox-ingress-gateway
         app.kubernetes.io/instance: teable
@@ -1666,7 +1676,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-toml: 38febb9cda1f1b9af1c8b9c92ce9c3621bdd8990820edc3e30836d7a1128b652
+        checksum/config-toml: 82ade7d0b1a61fa4ff5505bf5aa7011c85585a12ac591ea35ff3dd3cf4ec8deb
         checksum/batchsandbox-template: c1e2c364bbfee5f6fd2a80f821ca6412e7c3675ec3d0aa18b83f64a42b144e3a
       labels:
         app.kubernetes.io/name: opensandbox-server

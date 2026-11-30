@@ -9,6 +9,17 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Helm: sandbox CRDs gain optional fields for the next sandbox engine.** Nothing is
+  removed, and the current engine keeps working with them. `helm upgrade` applies them;
+  restricted deploy accounts: have your admin re-apply `crds.yaml`.
+- **Helm: the sandbox server can read Fast Sandbox resources.** Its ClusterRole gains
+  read-only access to `sandbox.fast.io` resources, which the next sandbox engine looks up at
+  start-up. Restricted deploy accounts: have your admin re-apply `cluster-rbac.yaml`.
+- **Helm: extra environment variables for the sandbox ingress gateway
+  (`opensandbox-server.server.gateway.env`).** Optional. No action needed.
+
 ## v2026.11.31 - 2026-11-27
 
 ### Teable release.2026-11-26T23-38-15Z.4093

@@ -188,6 +188,10 @@ server:
     dataplaneNamespace: "teable-sandbox"
     providerType: "batchsandbox"
     logLevel: "info"
+    # -- Extra environment variables for the gateway container, e.g. OTLP metrics export:
+    # OTEL_EXPORTER_OTLP_METRICS_ENDPOINT (full URL, used as-is) and, for Prometheus-style
+    # backends such as VictoriaMetrics, OTEL_EXPORTER_OTLP_METRICS_TEMPORALITY_PREFERENCE=cumulative.
+    env: []
     resources:
       limits:
         cpu: 500m

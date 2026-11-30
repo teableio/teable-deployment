@@ -45,6 +45,14 @@ rules:
   - apiGroups: ["sandbox.opensandbox.io"]
     resources: ["sandboxsnapshots", "sandboxsnapshots/status", "sandboxsnapshots/finalizers"]
     verbs: ["create", "delete", "get", "list", "patch", "update", "watch"]
+  # Fast Sandbox resources, read-only. From engine 1.1 on, a Kubernetes-mode server reads them even when
+  # Fast Sandbox is not installed: listing sandboxes also lists sandboxes.sandbox.fast.io, and start-up
+  # watches sandboxsnapshots.sandbox.fast.io. Without these rules the API server answers 403, so
+  # GET /v1/sandboxes fails with 503 (FSB::API_ERROR) and the server logs a traceback every 30 seconds.
+  # With them, a cluster without the Fast Sandbox CRDs answers 404, which the server treats as "none".
+  - apiGroups: ["sandbox.fast.io"]
+    resources: ["sandboxes", "sandboxsnapshots", "sandboxtemplates"]
+    verbs: ["get", "list", "watch"]
 ---
 apiVersion: {{ include "opensandbox-server.rbac.apiVersion" . }}
 kind: ClusterRoleBinding
