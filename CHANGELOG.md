@@ -9,7 +9,7 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
-## Unreleased
+## v2026.11.32 - 2026-11-30
 
 - **Helm: sandbox CRDs gain optional fields for the next sandbox engine.** Nothing is
   removed, and the current engine keeps working with them. `helm upgrade` applies them;
