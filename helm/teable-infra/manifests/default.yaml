@@ -683,6 +683,7 @@ rules:
   - sandbox.fast.io
   resources:
   - sandboxes
+  - sandboxpools
   - sandboxsnapshots
   - sandboxtemplates
   verbs:
@@ -1603,7 +1604,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secure-access: f731d5d0700c9cab5b2e270d92f8e7329f695092535d9b23a7b2d25dcbcf9475
+        checksum/secure-access: c2bcce43d66fbeb1f1e64e53217442ca3d6b932f70f2a10945e2b32d29288e0d
       labels:
         app.kubernetes.io/name: opensandbox-ingress-gateway
         app.kubernetes.io/instance: teable
@@ -1676,7 +1677,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-toml: 56cdef1f59340a3a8c66f4f7a62ebf076d04aabc6e6a62c64caa02dee77c3e7c
+        checksum/config-toml: 7e4cf7cde9cb1e65bb9b20b70943fc99301f05bbc4556d643ead0295c54f6082
         checksum/batchsandbox-template: c1e2c364bbfee5f6fd2a80f821ca6412e7c3675ec3d0aa18b83f64a42b144e3a
       labels:
         app.kubernetes.io/name: opensandbox-server

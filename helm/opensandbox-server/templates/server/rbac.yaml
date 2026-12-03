@@ -50,8 +50,9 @@ rules:
   # watches sandboxsnapshots.sandbox.fast.io. Without these rules the API server answers 403, so
   # GET /v1/sandboxes fails with 503 (FSB::API_ERROR) and the server logs a traceback every 30 seconds.
   # With them, a cluster without the Fast Sandbox CRDs answers 404, which the server treats as "none".
+  # Engine 1.3.0 also lists and watches sandboxpools.sandbox.fast.io, to resolve pool settings at create.
   - apiGroups: ["sandbox.fast.io"]
-    resources: ["sandboxes", "sandboxsnapshots", "sandboxtemplates"]
+    resources: ["sandboxes", "sandboxpools", "sandboxsnapshots", "sandboxtemplates"]
     verbs: ["get", "list", "watch"]
 ---
 apiVersion: {{ include "opensandbox-server.rbac.apiVersion" . }}

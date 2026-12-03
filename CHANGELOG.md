@@ -15,6 +15,10 @@ release's `versions.yaml`. Hot-swappable; no action needed.
   domains (`appRuntime.customDomains`).** Their certificates are still issued. Only affects
   installs that set this value to `false` and list custom domains: route those domains to
   the infra-service Service on your own entry. Otherwise no action needed.
+- **Helm: the sandbox server can read Fast Sandbox pool resources.** Its ClusterRole gains
+  read-only access to `sandboxpools.sandbox.fast.io`, which sandbox engine 1.3.0 lists and
+  watches. The current engine does not use it. Restricted deploy accounts: have your admin
+  re-apply `cluster-rbac.yaml`.
 
 ## v2026.12.0 - 2026-12-01
 
