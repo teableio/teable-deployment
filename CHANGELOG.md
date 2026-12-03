@@ -9,6 +9,13 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Helm: `appRuntime.ingress.enabled: false` now also turns off the Ingress of app custom
+  domains (`appRuntime.customDomains`).** Their certificates are still issued. Only affects
+  installs that set this value to `false` and list custom domains: route those domains to
+  the infra-service Service on your own entry. Otherwise no action needed.
+
 ## v2026.12.0 - 2026-12-01
 
 ### Teable release.2026-11-30T16-17-40Z.4114

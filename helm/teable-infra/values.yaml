@@ -398,9 +398,10 @@ appRuntime:
     tolerations: []
   ingress:
     mode: dynamic
-    # Gateway mode only: render the fixed wildcard Ingress to infra-service. Set false when
-    # another entry (for example Gateway API routes you manage) serves the app wildcard
-    # domain. The wildcard certificate (tls.certificate) is still issued either way.
+    # Render the chart's Ingress objects for app traffic: the fixed wildcard Ingress to
+    # infra-service (gateway mode only) and one Ingress per customDomains entry. Set false
+    # when another entry (for example Gateway API routes you manage) serves these domains.
+    # Certificates (tls.certificate and the custom-domain ones) are still issued either way.
     enabled: true
     className: nginx
     # Blank: derived from global.baseDomain (app.<base>); falls back to app.example.com.
@@ -421,8 +422,8 @@ appRuntime:
         dnsNames: []
   # Serve published apps on domains outside the app wildcard (optional). Each entry maps a domain to an app's
   # access link; infra-service routes the domain to that app in either ingress mode, and the chart renders an
-  # Ingress plus a certificate per domain in the infra-service namespace. Point each domain's DNS at your ingress
-  # controller first. Guide: helm/README.md, "App custom domains".
+  # Ingress plus a certificate per domain in the infra-service namespace (no Ingress with ingress.enabled: false).
+  # Point each domain's DNS at your ingress controller first. Guide: helm/README.md, "App custom domains".
   customDomains: []
   # - host: portal.example.org
   #   target: portal.app.example.com   # the app's access link, just its name (portal), or its app ID

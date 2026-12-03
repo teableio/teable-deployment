@@ -183,7 +183,12 @@ issuer to use that instead). Works in both app ingress modes. With
 `appRuntime.ingress.tls.enabled: false` only the Ingress is rendered and TLS
 is up to whatever sits in front of the cluster; with
 `global.entry.mode: external-nginx` the domains are added to the
-nginx-routes ConfigMap instead. If you rename or unpublish the app, update or
+nginx-routes ConfigMap instead. With `appRuntime.ingress.enabled: false` no
+Ingress is rendered for these domains either: route them to the infra-service
+Service on your own entry. Certificates are still issued unless
+`tlsSecretName` is set; the default issuer answers HTTP-01 through an Ingress
+controller, so point `appRuntime.customDomainIssuer` at an issuer that works
+with your entry. If you rename or unpublish the app, update or
 remove its mapping: the freed access link can be taken by another app.
 
 ## External gateway entry (no ingress controller)

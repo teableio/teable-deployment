@@ -2,12 +2,15 @@
        Host to the app in either ingress mode, plus an HTTP-01 certificate unless an existing TLS secret is
        named. TLS follows appRuntime.ingress.tls.enabled (off = TLS ends in front of the cluster, no
        cert-manager objects). Lives in the infra-service namespace (Ingress backends are same-namespace only).
+       appRuntime.ingress.enabled=false drops the Ingress (another entry routes the domain to infra-service)
+       while the certificate stays, the same as for the app wildcard.
        External entry mode routes these domains through nginx-routes.yaml instead. */}}
 {{- if and .Values.appRuntime.enabled .Values.appRuntime.customDomains (not (include "teable-infra.externalEntry" .)) }}
 {{- include "teable-infra.validateAppCustomDomains" . }}
 {{- $runtime := .Values.appRuntime }}
 {{- $infraNamespace := .Values.infraService.namespaceOverride | default .Release.Namespace }}
 {{- $tls := $runtime.ingress.tls.enabled }}
+{{- $renderIngress := ne (toString $runtime.ingress.enabled) "false" }}
 {{- $issuer := $runtime.customDomainIssuer | default dict }}
 {{- $issuerName := $issuer.name | default "teable-app-domains" }}
 {{- $issue := false }}
@@ -69,6 +72,7 @@ spec:
     - {{ $host | quote }}
 ---
 {{- end }}
+{{- if $renderIngress }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -103,5 +107,6 @@ spec:
                 port:
                   name: http
 ---
+{{- end }}
 {{- end }}
 {{- end }}
