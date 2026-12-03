@@ -1,6 +1,6 @@
 # Images
 
-> Generated for platform release **v2026.12.0** -- do not edit by hand.
+> Generated for platform release **v2026.12.1** -- do not edit by hand.
 > The authoritative pin list (with digests) is [`../versions.yaml`](../versions.yaml).
 
 All first-party images are published multi-arch (amd64 + arm64) and
@@ -16,7 +16,7 @@ images; the digests match the upstream builds):
 |---|---|
 | `ghcr.io/teableio/teable:release.2026-11-30T16-17-40Z.4114` | `registry.cn-shenzhen.aliyuncs.com/teable/teable:release.2026-11-30T16-17-40Z.4114` |
 | `ghcr.io/teableio/teable-app-runtime:20261102T033513Z` | `registry.cn-shenzhen.aliyuncs.com/teable/teable-app-runtime:20261102T033513Z` |
-| `ghcr.io/teableio/teable-infra-service:20261123T033153Z` | `registry.cn-shenzhen.aliyuncs.com/teable/teable-infra-service:20261123T033153Z` |
+| `ghcr.io/teableio/teable-infra-service:20261202T034622Z` | `registry.cn-shenzhen.aliyuncs.com/teable/teable-infra-service:20261202T034622Z` |
 | `ghcr.io/teableio/opensandbox-server:v0.2.0-fix11` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-server:v0.2.0-fix11` |
 | `ghcr.io/teableio/opensandbox-ingress:v1.0.7-fix1` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-ingress:v1.0.7-fix1` |
 | `ghcr.io/teableio/opensandbox-controller:v0.2.0` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-controller:v0.2.0` |
@@ -46,7 +46,7 @@ REGISTRY=registry.example.com/teable   # your prefix
 for img in \
     ghcr.io/teableio/teable:release.2026-11-30T16-17-40Z.4114 \
     ghcr.io/teableio/teable-app-runtime:20261102T033513Z \
-    ghcr.io/teableio/teable-infra-service:20261123T033153Z \
+    ghcr.io/teableio/teable-infra-service:20261202T034622Z \
     ghcr.io/teableio/opensandbox-server:v0.2.0-fix11 \
     ghcr.io/teableio/opensandbox-ingress:v1.0.7-fix1 \
     ghcr.io/teableio/opensandbox-controller:v0.2.0 \
