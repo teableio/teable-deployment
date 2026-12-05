@@ -1,6 +1,6 @@
 # Images
 
-> Generated for platform release **v2026.12.2** -- do not edit by hand.
+> Generated for platform release **v2026.12.3** -- do not edit by hand.
 > The authoritative pin list (with digests) is [`../versions.yaml`](../versions.yaml).
 
 All first-party images are published multi-arch (amd64 + arm64) and
@@ -14,9 +14,9 @@ images; the digests match the upstream builds):
 
 | Canonical (ghcr.io) | Mirror (Aliyun Shenzhen) |
 |---|---|
-| `ghcr.io/teableio/teable:release.2026-12-03T06-02-04Z.4146` | `registry.cn-shenzhen.aliyuncs.com/teable/teable:release.2026-12-03T06-02-04Z.4146` |
+| `ghcr.io/teableio/teable:release.2026-12-03T16-02-08Z.4158` | `registry.cn-shenzhen.aliyuncs.com/teable/teable:release.2026-12-03T16-02-08Z.4158` |
 | `ghcr.io/teableio/teable-app-runtime:20261102T033513Z` | `registry.cn-shenzhen.aliyuncs.com/teable/teable-app-runtime:20261102T033513Z` |
-| `ghcr.io/teableio/teable-infra-service:20261202T034622Z` | `registry.cn-shenzhen.aliyuncs.com/teable/teable-infra-service:20261202T034622Z` |
+| `ghcr.io/teableio/teable-infra-service:20261203T140329Z` | `registry.cn-shenzhen.aliyuncs.com/teable/teable-infra-service:20261203T140329Z` |
 | `ghcr.io/teableio/opensandbox-server:v0.2.0-fix11` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-server:v0.2.0-fix11` |
 | `ghcr.io/teableio/opensandbox-ingress:v1.0.7-fix1` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-ingress:v1.0.7-fix1` |
 | `ghcr.io/teableio/opensandbox-controller:v0.2.0` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-controller:v0.2.0` |
@@ -44,9 +44,9 @@ Mirror the full set into your own registry, keeping the tags:
 ```bash
 REGISTRY=registry.example.com/teable   # your prefix
 for img in \
-    ghcr.io/teableio/teable:release.2026-12-03T06-02-04Z.4146 \
+    ghcr.io/teableio/teable:release.2026-12-03T16-02-08Z.4158 \
     ghcr.io/teableio/teable-app-runtime:20261102T033513Z \
-    ghcr.io/teableio/teable-infra-service:20261202T034622Z \
+    ghcr.io/teableio/teable-infra-service:20261203T140329Z \
     ghcr.io/teableio/opensandbox-server:v0.2.0-fix11 \
     ghcr.io/teableio/opensandbox-ingress:v1.0.7-fix1 \
     ghcr.io/teableio/opensandbox-controller:v0.2.0 \
@@ -58,7 +58,7 @@ for img in \
     ghcr.io/teableio/minio:RELEASE.2025-04-22T22-12-26Z \
     ghcr.io/teableio/minio-mc:RELEASE.2025-04-16T18-13-26Z \
     caddy:2.9.1 \
-    ghcr.io/teableio/teable-sandbox-agent:release.2026-12-03T06-02-04Z.4146; do
+    ghcr.io/teableio/teable-sandbox-agent:release.2026-12-03T16-02-08Z.4158; do
   docker pull "$img"
   docker tag "$img" "$REGISTRY/${img##*/}"
   docker push "$REGISTRY/${img##*/}"
@@ -94,7 +94,7 @@ you run>` into your own registry first and point the prefix at it
 (`SANDBOX_OPENSANDBOX_IMAGE` in `.env`, `teable.sandboxAgentImagePrefix` in
 Helm) -- and mirror the matching agent tag before every app upgrade. For
 this release's verified app tag the pairing resolves to
-`ghcr.io/teableio/teable-sandbox-agent:release.2026-12-03T06-02-04Z.4146` (asserted available on both registries at release time).
+`ghcr.io/teableio/teable-sandbox-agent:release.2026-12-03T16-02-08Z.4158` (asserted available on both registries at release time).
 
 ## Verify availability without credentials
 
