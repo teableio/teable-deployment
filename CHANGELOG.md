@@ -9,6 +9,12 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-03T16-02-08Z.4158
+
+`ghcr.io/teableio/teable:latest` now resolves to `release.2026-12-03T16-02-08Z.4158`.
+
 ## v2026.12.2 - 2026-12-03
 
 ### Teable release.2026-12-03T06-02-04Z.4146
