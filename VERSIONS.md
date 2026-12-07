@@ -1,6 +1,6 @@
 # Versions
 
-> Generated for platform release **v2026.12.5** (2026-12-07T02:52:55Z) -- do not edit
+> Generated for platform release **v2026.12.6** (2026-12-07T08:41:55Z) -- do not edit
 > by hand. Machine-readable copy: [`versions.yaml`](versions.yaml)
 > (schema: [`schemas/versions.schema.json`](schemas/versions.schema.json)).
 
@@ -15,7 +15,7 @@ across releases. What changed between releases: [`CHANGELOG.md`](CHANGELOG.md).
 | `teable` | `ghcr.io/teableio/teable:release.2026-12-06T21-15-34Z.4209` | amd64, arm64 | Stable channel (:latest) resolved to its release tag at generation time |
 | `teable-sandbox-agent` | `ghcr.io/teableio/teable-sandbox-agent` | - | Prefix only, no tag: at runtime the app pulls `<prefix>:<its own release tag>`, so sandbox hosts need registry access |
 | `teable-app-runtime` | `ghcr.io/teableio/teable-app-runtime:20261102T033513Z` | amd64, arm64 |  |
-| `teable-infra-service` | `ghcr.io/teableio/teable-infra-service:20261207T023209Z` | amd64, arm64 |  |
+| `teable-infra-service` | `ghcr.io/teableio/teable-infra-service:20261207T041021Z` | amd64, arm64 |  |
 | `opensandbox-server` | `ghcr.io/teableio/opensandbox-server:v0.2.0-fix11` | amd64, arm64 | Patched build: adds the /v1 mount-prefix fix for proxied sandbox endpoints (path-proxy mode needs >= fix5), docker-runtime sandbox_env/sandbox_binds for private-CA trust (>= fix6), the container-level securityContext backfill plus shared-volume subPath pre-creation that unprivileged sandboxes need (>= fix7), docker-runtime workspace-directory ownership pre-creation (>= fix8), and setgid/sticky bits accepted in the subPath pre-creation dir_mode (>= fix9), and API-key enforcement on the sandbox path-proxy routes including WebSocket (>= fix11) |
 | `opensandbox-ingress` | `ghcr.io/teableio/opensandbox-ingress:v1.0.7-fix1` | amd64, arm64 | Patched build: upstream v1.0.7 plus a WebSocket close fix (when a client disconnects without a close frame, the gateway no longer relays the reserved close codes 1005/1006/1015 to the sandbox). |
 | `opensandbox-controller` | `ghcr.io/teableio/opensandbox-controller:v0.2.0` | amd64, arm64 |  |
@@ -66,24 +66,26 @@ the app first (its data is untouched by app image upgrades).
 
 ## Upgrading to this release
 
-This release is **hot-swappable from the platform release immediately
-before it**: coming from that release, updated images are the whole
-upgrade -- no data migration required. Coming from an older release, first
-check [Upgrading across releases](#upgrading-across-releases) below.
-Upgrade from this repository **checked out at the release tag** (sidecar
-pins are embedded in the compose/chart sources, not only in image
-references):
+Coming **from the platform release immediately before this one**, this
+release requires migrations before or during the upgrade (older starting
+points: see [Upgrading across releases](#upgrading-across-releases) below):
 
-- **Docker**: re-run `./apply.sh <mode> [--with-app]` (it re-renders the
-  engine config, whose sandbox sidecar pins change between releases), then
-  `docker compose pull && docker compose up -d`.
-- **Kubernetes**: `helm upgrade` with the chart from this checkout, applying
-  `helm/examples/images.values.yaml` (see its header).
+- **infra-0001**: see [migration/2026-12-ingress-to-gateway-api.md](migration/2026-12-ingress-to-gateway-api.md)
 
 ### Upgrading across releases
 
-No migration has ever been required on this release line: upgrading from
-**any** older platform release follows the same image-swap steps as above.
+Every migration this release line has ever required, oldest first:
+
+| Introduced in | Migration | Irreversible | Guide | Summary |
+|---|---|---|---|---|
+| `v2026.12.6` | `infra-0001` | no | [migration/2026-12-ingress-to-gateway-api.md](migration/2026-12-ingress-to-gateway-api.md) | Helm installs choose their entry before upgrading - keep Ingress (global.entry.mode=ingress) or move to the Gateway API entry. |
+
+Find your current platform release in the first column: every migration in
+a row **newer than it** is still pending for your install. Run the pending
+ones oldest-first, then upgrade the images. Machine-readable copy:
+`migrationCatalog` in [`versions.yaml`](versions.yaml) -- pending = entries
+with `introducedIn` newer than your current release (`doctor.sh --from
+<your-release>` computes exactly this).
 
 ## What "verified" means
 
