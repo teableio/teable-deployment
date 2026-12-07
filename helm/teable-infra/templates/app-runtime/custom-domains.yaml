@@ -4,13 +4,17 @@
        cert-manager objects). Lives in the infra-service namespace (Ingress backends are same-namespace only).
        appRuntime.ingress.enabled=false drops the Ingress (another entry routes the domain to infra-service)
        while the certificate stays, the same as for the app wildcard.
-       External entry mode routes these domains through nginx-routes.yaml instead. */}}
+       Gateway entry mode serves the domain with a listener and an HTTPRoute (templates/gateway-api/)
+       and answers the HTTP-01 challenge through the Gateway; while global.entry.legacyIngress=keep
+       still renders the Ingress objects, the challenge keeps going through the Ingress controller,
+       where DNS still points. External entry mode routes these domains through nginx-routes.yaml instead. */}}
 {{- if and .Values.appRuntime.enabled .Values.appRuntime.customDomains (not (include "teable-infra.externalEntry" .)) }}
 {{- include "teable-infra.validateAppCustomDomains" . }}
 {{- $runtime := .Values.appRuntime }}
 {{- $infraNamespace := .Values.infraService.namespaceOverride | default .Release.Namespace }}
 {{- $tls := $runtime.ingress.tls.enabled }}
-{{- $renderIngress := ne (toString $runtime.ingress.enabled) "false" }}
+{{- $renderIngress := and (ne (toString $runtime.ingress.enabled) "false") (include "teable-infra.renderIngress" .) }}
+{{- $gatewaySolver := and (include "teable-infra.gatewayEntry" .) (not (include "teable-infra.renderIngress" .)) }}
 {{- $issuer := $runtime.customDomainIssuer | default dict }}
 {{- $issuerName := $issuer.name | default "teable-app-domains" }}
 {{- $issue := false }}
@@ -44,8 +48,18 @@ spec:
       name: {{ printf "%s-account-key" $issuerName | quote }}
     solvers:
       - http01:
+          {{- if $gatewaySolver }}
+          gatewayHTTPRoute:
+            parentRefs:
+              - group: gateway.networking.k8s.io
+                kind: Gateway
+                name: {{ include "teable-infra.gatewayName" . | quote }}
+                namespace: {{ $infraNamespace | quote }}
+                sectionName: http
+          {{- else }}
           ingress:
             ingressClassName: {{ $runtime.ingress.className | default "nginx" | quote }}
+          {{- end }}
 ---
 {{- end }}
 {{- range $runtime.customDomains }}

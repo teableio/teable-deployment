@@ -343,7 +343,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: opensandbox
 data:
-  ingress-mode: dynamic
+  ingress-mode: gateway
   domain: app.teable.example.org
   wildcard-domain: "*.app.teable.example.org"
   ingress-class-name: nginx
@@ -951,15 +951,6 @@ rules:
   - list
   - watch
 - apiGroups:
-  - networking.k8s.io
-  resources:
-  - ingresses
-  verbs:
-  - create
-  - update
-  - patch
-  - delete
-- apiGroups:
   - ''
   resources:
   - services
@@ -1101,14 +1092,6 @@ rules:
   - ingresses
   verbs:
   - delete
-- apiGroups:
-  - networking.k8s.io
-  resources:
-  - ingresses
-  verbs:
-  - create
-  - update
-  - patch
 - apiGroups:
   - ''
   resources:
@@ -1604,7 +1587,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secure-access: c531881e464e8137d587046a4cc8cb4662bfa7208fa701f514d38a7ab932fda0
+        checksum/secure-access: 452d8c3dda435ddf9be2fab092d69be8025020bafb62e76cc1ced01dee970c2e
       labels:
         app.kubernetes.io/name: opensandbox-ingress-gateway
         app.kubernetes.io/instance: teable
@@ -1677,7 +1660,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-toml: 9286ea525c0996ebb6f3a14195d150d6c49b8a2ea71aeede682e4f5df21e7292
+        checksum/config-toml: 541c91d05cd2aae0f4dea062b63da5bd00c98847570363860d690382f02e7e74
         checksum/batchsandbox-template: c1e2c364bbfee5f6fd2a80f821ca6412e7c3675ec3d0aa18b83f64a42b144e3a
       labels:
         app.kubernetes.io/name: opensandbox-server
@@ -1998,7 +1981,7 @@ spec:
         - name: APP_RUNTIME_DEFAULT_MEMORY_LIMIT
           value: 4Gi
         - name: APP_RUNTIME_INGRESS_MODE
-          value: dynamic
+          value: gateway
         - name: APP_RUNTIME_INGRESS_CLASS_NAME
           value: nginx
         - name: APP_RUNTIME_TLS_SECRET_NAME
@@ -2516,228 +2499,59 @@ spec:
         persistentVolumeClaim:
           claimName: teable-teable-assets
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
 metadata:
-  name: opensandbox-ingress-gateway
+  name: public
   namespace: opensandbox-system
   labels:
-    helm.sh/chart: opensandbox-server-0.5.0
-    app.kubernetes.io/name: opensandbox-ingress-gateway
+    app.kubernetes.io/name: entry-gateway
     app.kubernetes.io/instance: teable
-    app.kubernetes.io/component: ingress-gateway
-    app.kubernetes.io/part-of: opensandbox
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: '0'
-    nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
-    nginx.ingress.kubernetes.io/proxy-send-timeout: '3600'
-    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
-spec:
-  ingressClassName: nginx
-  rules:
-  - host: "*.sandbox.teable.example.org"
-    http:
-      paths:
-      - path: "/"
-        pathType: Prefix
-        backend:
-          service:
-            name: opensandbox-ingress-gateway
-            port:
-              number: 80
-  tls:
-  - hosts:
-    - "*.sandbox.teable.example.org"
-    secretName: sandbox.teable.example.org-tls
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: opensandbox-server
-  namespace: opensandbox-system
-  labels:
-    helm.sh/chart: opensandbox-server-0.5.0
-    app.kubernetes.io/name: opensandbox-server
-    app.kubernetes.io/instance: teable
-    app.kubernetes.io/version: 0.1.0
     app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/component: opensandbox-server
     app.kubernetes.io/part-of: opensandbox
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: '0'
-    nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'
-    nginx.ingress.kubernetes.io/proxy-send-timeout: '3600'
-    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
 spec:
-  ingressClassName: nginx
-  rules:
-  - host: infra.teable.example.org
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+  compressor:
+  - type: Brotli
+    brotli:
+      quality: 5
+      inputBlockBits: 16
+    minContentLength: 1024
+  - type: Gzip
+    gzip:
+      compressionLevel: 5
+    minContentLength: 1024
+  timeout:
     http:
-      paths:
-      - path: "/v1"
-        pathType: Prefix
-        backend:
-          service:
-            name: opensandbox-server
-            port:
-              number: 80
-  tls:
-  - hosts:
-    - infra.teable.example.org
-    secretName: infra.teable.example.org-tls
+      connectionIdleTimeout: 4s
+  retry:
+    numRetries: 2
+    retryOn:
+      triggers:
+      - connect-failure
+      - reset-before-request
 ---
-apiVersion: networking.k8s.io/v1
-kind: Ingress
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
 metadata:
   name: teable-git-registry
   namespace: opensandbox-system
   labels:
-    app.kubernetes.io/name: git-registry
+    app.kubernetes.io/name: entry-gateway
     app.kubernetes.io/instance: teable
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: opensandbox
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: 64m
-    nginx.ingress.kubernetes.io/proxy-read-timeout: '600'
-    nginx.ingress.kubernetes.io/proxy-send-timeout: '600'
-    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
 spec:
-  ingressClassName: nginx
-  tls:
-  - hosts:
-    - infra.teable.example.org
-    secretName: infra.teable.example.org-tls
-  rules:
-  - host: infra.teable.example.org
-    http:
-      paths:
-      - path: "/git"
-        pathType: Prefix
-        backend:
-          service:
-            name: teable-git-registry
-            port:
-              name: http
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: teable-infra-service
-  namespace: opensandbox-system
-  labels:
-    app.kubernetes.io/name: infra-service
-    app.kubernetes.io/instance: teable
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/part-of: opensandbox
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: 64m
-    nginx.ingress.kubernetes.io/proxy-read-timeout: '600'
-    nginx.ingress.kubernetes.io/proxy-send-timeout: '600'
-    nginx.ingress.kubernetes.io/ssl-redirect: 'true'
-spec:
-  ingressClassName: nginx
-  tls:
-  - hosts:
-    - infra.teable.example.org
-    secretName: infra.teable.example.org-tls
-  rules:
-  - host: infra.teable.example.org
-    http:
-      paths:
-      - path: "/"
-        pathType: Prefix
-        backend:
-          service:
-            name: teable-infra-service
-            port:
-              name: http
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: teable-minio
-  namespace: opensandbox-system
-  labels:
-    app.kubernetes.io/name: minio
-    app.kubernetes.io/instance: teable
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/part-of: opensandbox
-  annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: '0'
-spec:
-  ingressClassName: nginx
-  tls:
-  - hosts:
-    - infra.teable.example.org
-    secretName: infra.teable.example.org-tls
-  rules:
-  - host: infra.teable.example.org
-    http:
-      paths:
-      - path: "/teable-app-artifacts"
-        pathType: Prefix
-        backend:
-          service:
-            name: teable-minio
-            port:
-              name: s3
-      - path: "/teable-private"
-        pathType: Prefix
-        backend:
-          service:
-            name: teable-minio
-            port:
-              name: s3
-      - path: "/teable-public"
-        pathType: Prefix
-        backend:
-          service:
-            name: teable-minio
-            port:
-              name: s3
-      - path: "/minio/health"
-        pathType: Prefix
-        backend:
-          service:
-            name: teable-minio
-            port:
-              name: s3
----
-apiVersion: networking.k8s.io/v1
-kind: Ingress
-metadata:
-  name: teable-teable
-  namespace: opensandbox-system
-  labels:
-    app.kubernetes.io/name: teable
-    app.kubernetes.io/instance: teable
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/part-of: opensandbox
-  annotations:
-spec:
-  ingressClassName: nginx
-  tls:
-  - hosts:
-    - teable.example.org
-    secretName: teable-tls
-  rules:
-  - host: teable.example.org
-    http:
-      paths:
-      - path: "/teable-public"
-        pathType: Prefix
-        backend:
-          service:
-            name: teable-minio
-            port:
-              name: s3
-      - path: "/"
-        pathType: Prefix
-        backend:
-          service:
-            name: teable-teable
-            port:
-              name: http
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: teable-git-registry
+  mergeType: StrategicMerge
+  requestBuffer:
+    limit: 64Mi
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
@@ -2783,7 +2597,7 @@ apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
   name: app-wildcard
-  namespace: app-deploy
+  namespace: opensandbox-system
   labels:
     app.kubernetes.io/name: teable-app-runtime
     app.kubernetes.io/instance: teable
@@ -2814,6 +2628,530 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - teable.example.org
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: public
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+  timeout:
+    http:
+      streamIdleTimeout: 3600s
+  path:
+    escapedSlashesAction: KeepUnchanged
+    disableMergeSlashes: true
+  headers:
+    withUnderscoresAction: DropHeader
+    maxRequestHeaderLimit: 512Ki
+    earlyRequestHeaders:
+      remove:
+      - X-Forwarded-For
+      - X-Forwarded-Host
+      - X-Real-IP
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: public
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  provider:
+    kubernetes:
+      envoyDeployment:
+        container:
+          resources:
+            limits:
+              cpu: '2'
+              memory: 1Gi
+            requests:
+              cpu: 100m
+              memory: 256Mi
+        replicas: 2
+      envoyService:
+        externalTrafficPolicy: Local
+        type: LoadBalancer
+    type: Kubernetes
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  gatewayClassName: teable
+  listeners:
+  - name: http
+    port: 80
+    protocol: HTTP
+  - name: https-infra
+    port: 443
+    protocol: HTTPS
+    hostname: infra.teable.example.org
+    tls:
+      certificateRefs:
+      - name: infra.teable.example.org-tls
+  - name: https-sandbox
+    port: 443
+    protocol: HTTPS
+    hostname: "*.sandbox.teable.example.org"
+    tls:
+      certificateRefs:
+      - name: sandbox.teable.example.org-tls
+  - name: https-app
+    port: 443
+    protocol: HTTPS
+    hostname: "*.app.teable.example.org"
+    tls:
+      certificateRefs:
+      - name: app-wildcard-tls
+  - name: https-teable
+    port: 443
+    protocol: HTTPS
+    hostname: teable.example.org
+    tls:
+      certificateRefs:
+      - name: teable-tls
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: teable
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: public
+    namespace: opensandbox-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: http-to-https
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: opensandbox-system
+    sectionName: http
+  rules:
+  - filters:
+    - type: RequestRedirect
+      requestRedirect:
+        scheme: https
+        statusCode: 308
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: opensandbox-server
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: opensandbox-system
+    sectionName: https-infra
+  hostnames:
+  - infra.teable.example.org
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: "/v1"
+    backendRefs:
+    - name: opensandbox-server
+      port: 80
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: "%REQ(:AUTHORITY)%"
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: https
+        - name: X-Scheme
+          value: https
+        - name: X-Real-IP
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: teable-git-registry
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: opensandbox-system
+    sectionName: https-infra
+  hostnames:
+  - infra.teable.example.org
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: "/git"
+    backendRefs:
+    - name: teable-git-registry
+      port: 80
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: "%REQ(:AUTHORITY)%"
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: https
+        - name: X-Scheme
+          value: https
+        - name: X-Real-IP
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: teable-infra-service
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: opensandbox-system
+    sectionName: https-infra
+  hostnames:
+  - infra.teable.example.org
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: "/"
+    backendRefs:
+    - name: teable-infra-service
+      port: 80
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: "%REQ(:AUTHORITY)%"
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: https
+        - name: X-Scheme
+          value: https
+        - name: X-Real-IP
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: teable-minio
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: opensandbox-system
+    sectionName: https-infra
+  hostnames:
+  - infra.teable.example.org
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: "/teable-app-artifacts"
+    - path:
+        type: PathPrefix
+        value: "/teable-private"
+    - path:
+        type: PathPrefix
+        value: "/teable-public"
+    - path:
+        type: PathPrefix
+        value: "/minio/health"
+    backendRefs:
+    - name: teable-minio
+      port: 9000
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: "%REQ(:AUTHORITY)%"
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: https
+        - name: X-Scheme
+          value: https
+        - name: X-Real-IP
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: opensandbox-ingress-gateway
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: opensandbox-system
+    sectionName: https-sandbox
+  hostnames:
+  - "*.sandbox.teable.example.org"
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: "/"
+    backendRefs:
+    - name: opensandbox-ingress-gateway
+      port: 80
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: "%REQ(:AUTHORITY)%"
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: https
+        - name: X-Scheme
+          value: https
+        - name: X-Real-IP
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: teable-app-runtime-gateway
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: opensandbox-system
+    sectionName: https-app
+  hostnames:
+  - "*.app.teable.example.org"
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: "/"
+    backendRefs:
+    - name: teable-infra-service
+      port: 80
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: "%REQ(:AUTHORITY)%"
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: https
+        - name: X-Scheme
+          value: https
+        - name: X-Real-IP
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: teable-teable
+  namespace: opensandbox-system
+  labels:
+    app.kubernetes.io/name: entry-gateway
+    app.kubernetes.io/instance: teable
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/part-of: opensandbox
+spec:
+  parentRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: public
+    namespace: opensandbox-system
+    sectionName: https-teable
+  hostnames:
+  - teable.example.org
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: "/teable-public"
+    backendRefs:
+    - name: teable-minio
+      port: 9000
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: "%REQ(:AUTHORITY)%"
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: https
+        - name: X-Scheme
+          value: https
+        - name: X-Real-IP
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
+  - matches:
+    - path:
+        type: PathPrefix
+        value: "/"
+    backendRefs:
+    - name: teable-teable
+      port: 3000
+    filters:
+    - type: RequestHeaderModifier
+      requestHeaderModifier:
+        set:
+        - name: X-Forwarded-Host
+          value: "%REQ(:AUTHORITY)%"
+        - name: X-Forwarded-Port
+          value: '443'
+        - name: X-Forwarded-Scheme
+          value: https
+        - name: X-Scheme
+          value: https
+        - name: X-Real-IP
+          value: "%DOWNSTREAM_REMOTE_ADDRESS_WITHOUT_PORT%"
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+    timeouts:
+      request: 0s
 ---
 apiVersion: v1
 kind: ServiceAccount

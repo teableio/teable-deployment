@@ -1,0 +1,106 @@
+{{- /* Gateway API entry (global.entry.mode=gateway, the default): the Gateway every public
+       hostname of this release comes in through, served by Envoy Gateway.
+       Certificates are not rendered here: each listener uses the TLS secret that the
+       component's certificate settings already produce (the same secrets the Ingress
+       objects used), so switching entries does not reissue anything. */}}
+{{- if include "teable-infra.gatewayEntry" . }}
+{{- $entry := .Values.global.entry }}
+{{- $gw := $entry.gateway | default dict }}
+{{- $name := include "teable-infra.gatewayName" . }}
+{{- $namespace := include "teable-infra.gatewayNamespace" . }}
+{{- $server := index .Values "opensandbox-server" }}
+{{- $serverNamespace := $server.namespaceOverride | default "opensandbox-system" }}
+{{- $legacy := $entry.legacyIngress | default "" | toString }}
+{{- if eq (include "teable-infra.appIngressMode" .) "dynamic" }}
+{{- fail "global.entry.mode=gateway needs the app-runtime ingress mode to be gateway (appRuntime.ingress.mode, or infraService.appRuntime.ingressMode when set): dynamic mode creates one Ingress object per app at runtime, which the Gateway does not serve. Leave both blank to follow the entry." }}
+{{- end }}
+{{- /* Upgrade guard. An install made with an older chart has this release's Ingress objects
+       and, with them, its DNS on the Ingress controller. Rendering only the Gateway would
+       delete them on upgrade and drop the entry before DNS has moved, so the choice has to
+       be explicit. `lookup` returns nothing in `helm template` and --dry-run. */}}
+{{- if and .Release.IsUpgrade (eq $legacy "") }}
+{{- $found := list }}
+{{- range (lookup "networking.k8s.io/v1" "Ingress" $namespace "").items | default list }}
+{{- if eq (index (.metadata.annotations | default dict) "meta.helm.sh/release-name") $.Release.Name }}
+{{- $found = append $found .metadata.name }}
+{{- end }}
+{{- end }}
+{{- if $found }}
+{{- fail (printf "This release still has Ingress objects (%s) and global.entry.mode is \"gateway\" (the chart default since v2026.12), so this upgrade would delete them. Choose one: set global.entry.mode=ingress to keep your current entry; or set global.entry.legacyIngress=keep to run the Gateway next to it while you move DNS, then legacyIngress=remove. See migration/2026-12-ingress-to-gateway-api.md." (join ", " $found)) }}
+{{- end }}
+{{- end }}
+{{- $sites := include "teable-infra.gatewaySites" . | fromYamlArray }}
+{{- if $gw.createClass }}
+{{- $proxy := $gw.envoyProxy | default dict }}
+{{- $service := $proxy.service | default dict }}
+{{- $container := dict }}
+{{- with $proxy.resources }}{{- $_ := set $container "resources" . }}{{- end }}
+{{- with $proxy.image }}{{- $_ := set $container "image" . }}{{- end }}
+{{- $deployment := dict "replicas" ($proxy.replicas | default 2) }}
+{{- if $container }}{{- $_ := set $deployment "container" $container }}{{- end }}
+{{- $envoyService := dict "type" "LoadBalancer" "externalTrafficPolicy" ($service.externalTrafficPolicy | default "Local") }}
+{{- with $service.annotations }}{{- $_ := set $envoyService "annotations" . }}{{- end }}
+{{- $spec := dict "provider" (dict "type" "Kubernetes" "kubernetes" (dict "envoyService" $envoyService "envoyDeployment" $deployment)) }}
+{{- $spec = mustMergeOverwrite $spec (deepCopy ($proxy.spec | default dict)) }}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  {{- toYaml $spec | nindent 2 }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: {{ required "global.entry.gateway.className is required" $gw.className | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: {{ $name | quote }}
+    namespace: {{ $namespace | quote }}
+---
+{{- end }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  gatewayClassName: {{ required "global.entry.gateway.className is required" $gw.className | quote }}
+  listeners:
+    # Plain HTTP only redirects to HTTPS (routes.yaml) and answers HTTP-01 challenges.
+    - name: http
+      port: 80
+      protocol: HTTP
+    {{- range $sites }}
+    - name: {{ .name | quote }}
+      port: 443
+      protocol: HTTPS
+      hostname: {{ .hostname | quote }}
+      tls:
+        certificateRefs:
+          - name: {{ .secretName | quote }}
+      {{- if ne $serverNamespace $namespace }}
+      {{- /* The sandbox engine Services live in another namespace, and so do their routes. */}}
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - {{ $namespace | quote }}
+                  - {{ $serverNamespace | quote }}
+      {{- end }}
+    {{- end }}
+{{- end }}

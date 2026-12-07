@@ -6,11 +6,12 @@ cluster, driven by one umbrella chart.
 
 ## Prerequisites
 
-- An ingress-nginx controller with a public IP
+- [Envoy Gateway](https://gateway.envoyproxy.io/) 1.10 or later, which serves
+  the Gateway the chart renders (see [Entry](#entry) for the install command)
 - cert-manager (or bring your own TLS certificates — see the values example)
 - A default StorageClass (or set the `storageClassName` fields per component)
 - One base domain with DNS control -- typically a subdomain of yours (e.g.
-  `teable.example.com`): four records point at your ingress controller
+  `teable.example.com`): four records point at the Gateway's load balancer
   (listed in the values example), all derived from that single domain
 
 ## Quick start
@@ -32,6 +33,56 @@ on a first install.
 
 Open `https://<baseDomain>` and register the first account (it becomes the
 admin). The infra console is at `https://infra.<baseDomain>`.
+
+## Entry
+
+Traffic enters through the Kubernetes Gateway API. The chart renders one
+Gateway with a listener per hostname, an HTTPRoute per component and the
+Envoy Gateway policies they need (compression, header handling, retries,
+timeouts); Envoy Gateway runs the proxies and their load balancer. Install it
+once per cluster, before the chart:
+
+```bash
+helm install eg oci://docker.io/envoyproxy/gateway-helm --version 1.10.0 \
+  -n envoy-gateway-system --create-namespace
+```
+
+That chart also installs the Gateway API CRDs. On a cluster that already
+manages them for you (some managed Kubernetes offerings do), install only
+Envoy Gateway's own CRDs instead — see the Envoy Gateway install guide.
+
+After installing Teable, the load balancer address your DNS records point at
+is on the Gateway:
+
+```bash
+kubectl get gateway public -n opensandbox-system   # ADDRESS, PROGRAMMED=True
+```
+
+Settings live under `global.entry.gateway`:
+
+- `envoyProxy.service.annotations`: annotations your cloud needs on the
+  LoadBalancer Service (a public load balancer, a fixed address).
+- `envoyProxy.replicas`, `resources`, `image`: the Envoy proxies. They pull
+  from Docker Hub by default; set `image` to a mirror if your nodes cannot.
+- `className`, `createClass`: the chart creates a GatewayClass named `teable`.
+  A GatewayClass is cluster-scoped, so with a restricted deploy account have an
+  admin create one for the `gateway.envoyproxy.io/gatewayclass-controller`
+  controller and set `createClass: false` with its name.
+
+If you restrict sandbox or app egress with the chart's NetworkPolicies and
+sandboxes must reach your own public hostnames, allow the Envoy pods as a peer
+(the commented example next to `additionalAllowedPeers` in the values).
+
+Two other entries remain available through `global.entry.mode`:
+
+- `ingress`: Ingress objects, governed by each component's `ingress.*`
+  settings. This was the default before v2026.12 and assumed ingress-nginx,
+  which has been retired upstream and no longer receives security fixes.
+  Installs made with an older chart: see
+  [migration/2026-12-ingress-to-gateway-api.md](../migration/2026-12-ingress-to-gateway-api.md)
+  before upgrading.
+- `external-nginx`: a gateway outside the cluster terminates TLS — see
+  [External gateway entry](#external-gateway-entry-no-ingress-controller).
 
 ## If you know Kubernetes but not Helm
 
@@ -165,8 +216,8 @@ per-node example, and the related limit/backpressure knobs.
 
 ## App custom domains
 
-To serve a published app on a separate domain, point the domain at your
-ingress controller and map it to the app's access link:
+To serve a published app on a separate domain, point the domain at the
+Gateway's load balancer and map it to the app's access link:
 
 ```yaml
 appRuntime:
@@ -176,10 +227,13 @@ appRuntime:
       # tlsSecretName: portal-example-org-tls   # optional: an existing TLS secret instead of issuing one
 ```
 
-For each domain the chart renders an Ingress to infra-service and a
+For each domain the chart renders a Gateway listener with an HTTPRoute to
+infra-service (an Ingress with `global.entry.mode: ingress`) and a
 cert-manager Certificate from a namespaced Let's Encrypt HTTP-01 `Issuer`
-(cert-manager 1.12 or later; point `appRuntime.customDomainIssuer` at your own
-issuer to use that instead). Works in both app ingress modes. With
+(point `appRuntime.customDomainIssuer` at your own issuer to use that
+instead). The challenge is answered through the Gateway, which needs
+cert-manager 1.15 or later started with `config.enableGatewayAPI: true`.
+Works in both app ingress modes. With
 `appRuntime.ingress.tls.enabled: false` only the Ingress is rendered and TLS
 is up to whatever sits in front of the cluster; with
 `global.entry.mode: external-nginx` the domains are added to the
@@ -193,7 +247,8 @@ remove its mapping: the freed access link can be taken by another app.
 
 ## External gateway entry (no ingress controller)
 
-If an external SLB/nginx terminates TLS in front of the cluster, set:
+If an external SLB/nginx terminates TLS in front of the cluster (no Gateway,
+no Envoy Gateway needed), set:
 
 ```yaml
 global:
@@ -201,17 +256,18 @@ global:
     mode: external-nginx
 ```
 
-The chart then renders no Ingress or Certificate objects (the ingress-nginx
-and cert-manager prerequisites no longer apply) and renders a
+The chart then renders no Gateway, Ingress or Certificate objects (the Envoy
+Gateway and cert-manager prerequisites no longer apply) and renders a
 `<release>-nginx-routes` ConfigMap instead — the host/path → Service routing
 contract for your gateway team, including the entry requirements (preserve
 Host, no path rewrite, longest-prefix path matching, WebSocket, long
 timeouts). The ConfigMap declares routes; it does not configure the external
 gateway by itself.
 
-This mode requires `appRuntime.ingress.mode: gateway` and the chart refuses
-to render otherwise: the default `dynamic` mode creates per-app Ingress
-objects at runtime, which nothing would serve without an ingress controller.
+Apps are reached through one wildcard route in this mode
+(`appRuntime.ingress.mode: gateway`, which is what a blank value resolves to
+here). The chart refuses `dynamic`: it creates per-app Ingress objects at
+runtime, which nothing would serve without an ingress controller.
 
 ## Restricted deploy accounts
 

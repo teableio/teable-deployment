@@ -168,6 +168,33 @@ done < <(awk '
   }
 ' "${manifest}")
 
+# --- 1b. Entry ----------------------------------------------------------------
+# With the Gateway API entry (the default) nothing is reachable until Envoy
+# Gateway has programmed the Gateway and its load balancer has an address.
+while IFS='|' read -r name ns; do
+  [ -n "${name}" ] || continue
+  ns="${ns:-${NAMESPACE}}"
+  programmed="$(kubectl get gateway.gateway.networking.k8s.io "${name}" -n "${ns}" \
+    -o jsonpath='{.status.conditions[?(@.type=="Programmed")].status}' 2>/dev/null || true)"
+  address="$(kubectl get gateway.gateway.networking.k8s.io "${name}" -n "${ns}" \
+    -o jsonpath='{.status.addresses[0].value}' 2>/dev/null || true)"
+  if [ "${programmed}" = "True" ] && [ -n "${address}" ]; then
+    ok "Gateway ${ns}/${name}: programmed, address ${address}"
+  elif [ -z "${programmed}" ]; then
+    bad "Gateway ${ns}/${name}: no status -- is Envoy Gateway installed? (helm/README.md, \"Entry\")"
+  else
+    bad "Gateway ${ns}/${name}: not programmed (kubectl describe gateway ${name} -n ${ns})"
+  fi
+done < <(awk '
+  /^---/ { kind=""; name=""; ns="" }
+  /^kind: /       { kind=$2 }
+  /^  name: /     { if (name=="") name=$2 }
+  /^  namespace: /{ if (ns=="") ns=$2 }
+  /^spec:/ && kind=="Gateway" && name!="" {
+    gsub(/"/,"",name); gsub(/"/,"",ns); print name "|" ns; kind=""
+  }
+' "${manifest}")
+
 # --- 2. Image drift -----------------------------------------------------------
 # Compare the images the Helm release says each workload runs against what the
 # cluster actually runs.

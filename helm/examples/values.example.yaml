@@ -9,7 +9,8 @@
 #     -f my-values.yaml
 #
 # Prerequisites:
-#   - an ingress-nginx controller with a public IP
+#   - Envoy Gateway 1.10 or later (helm/README.md, "Entry"): the chart renders a
+#     Gateway and its routes, Envoy Gateway serves them
 #   - cert-manager (unless you bring your own TLS certificates, see section 2)
 #   - a default StorageClass (or set the storageClassName fields per component)
 
@@ -23,7 +24,10 @@
 #   *.sandbox.<baseDomain>  sandbox previews
 #
 # Create DNS records for all four entries (the two wildcards included) pointing
-# at your ingress controller's public IP before installing.
+# at the Gateway's load balancer. Its address appears once the chart is installed
+# (kubectl get gateway public -n opensandbox-system); reserve a fixed address and
+# pass it with global.entry.gateway.envoyProxy.service.annotations if your cloud
+# lets you, so the records can exist beforehand.
 #
 # None of the derived names are sacred: every hostname above is an explicit
 # value you can override (teable.host, infraService.ingress.host,

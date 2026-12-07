@@ -5,6 +5,7 @@ One guide per migration, named by the version that introduces it
 
 | Version | Guide | What it covers |
 |---|---|---|
+| 2026-12 | [2026-12-ingress-to-gateway-api.md](2026-12-ingress-to-gateway-api.md) | Helm installs: keep the Ingress entry, or move to the Gateway API entry (Envoy Gateway) without downtime |
 | 2026-07 (Teable `release.2026-07-14T12-24-39Z.2228`) | [2026-07-basic-to-full-featured.md](2026-07-basic-to-full-featured.md) | Attach the self-hosted AI runtime (sandboxes + app deployments) to an existing Teable; migrate off the Vercel providers |
 
 Each platform release that requires migrations lists them in `versions.yaml`:

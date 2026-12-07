@@ -9,6 +9,13 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Helm: the default entry is now the Gateway API (Envoy Gateway), not Ingress.** New
+  installs: install Envoy Gateway first (`helm/README.md`, "Entry"). Existing installs: set
+  `global.entry.mode: ingress` to stay as you are, or follow
+  `migration/2026-12-ingress-to-gateway-api.md`. Docker installs: no action needed.
+
 ## v2026.12.5 - 2026-12-07
 
 ### Teable release.2026-12-06T21-15-34Z.4209

@@ -2,7 +2,7 @@
        proxies *.app traffic to the per-app Services). Assembled by
        templates/nginx-routes.yaml, mirroring app-runtime/ingress.yaml. */}}
 {{- define "teable-infra.nginxRoute.app-runtime" -}}
-{{- if and .Values.appRuntime.enabled (eq (.Values.infraService.appRuntime.ingressMode | default .Values.appRuntime.ingress.mode | default "dynamic") "gateway") }}
+{{- if and .Values.appRuntime.enabled (eq (include "teable-infra.appIngressMode" .) "gateway") }}
       - host: {{ .Values.appRuntime.ingress.wildcardDomain | default (include "teable-infra.appWildcard" .) | quote }}
         serviceName: {{ .Release.Name }}-infra-service
         serviceNamespace: {{ .Values.infraService.namespaceOverride | default .Release.Namespace }}

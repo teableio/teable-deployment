@@ -133,11 +133,60 @@ https://{{ include "teable-infra.infraHost" . }}{{ .Values.gitRegistry.basePath 
 https://{{ include "teable-infra.s3Host" . }}
 {{- end -}}
 
+{{- /* Entry mode (global.entry.mode):
+         gateway         Gateway API objects served by Envoy Gateway (templates/gateway-api/). Default.
+         ingress         the Ingress objects, governed by the per-component ingress.* flags.
+         external-nginx  an external gateway terminates TLS (see externalEntry below).
+       A blank value used to mean "ingress". It is refused instead of being read as the new
+       default, so a values file written for an older chart cannot switch entries by accident. */}}
+{{- define "teable-infra.entryMode" -}}
+{{- $mode := (((.Values.global).entry).mode) | default "" | toString -}}
+{{- if eq $mode "" -}}
+{{- fail "global.entry.mode is blank. Blank used to mean Ingress objects; the chart default is now \"gateway\" (Gateway API on Envoy Gateway). Set it to \"ingress\" to keep your Ingress objects, or drop the blank override to use the new default - see migration/2026-12-ingress-to-gateway-api.md." -}}
+{{- end -}}
+{{- if not (has $mode (list "gateway" "ingress" "external-nginx")) -}}
+{{- fail (printf "global.entry.mode must be gateway, ingress or external-nginx (got %q)" $mode) -}}
+{{- end -}}
+{{- $mode -}}
+{{- end }}
+
 {{- /* Non-empty ("true") when global.entry.mode=external-nginx: an external gateway
        terminates TLS and routes to Services, so no Ingress/Certificate objects are
        rendered; templates/nginx-routes.yaml declares the routing contract instead. */}}
 {{- define "teable-infra.externalEntry" -}}
-{{- if eq ((((.Values.global).entry).mode) | toString) "external-nginx" -}}true{{- end -}}
+{{- if eq (include "teable-infra.entryMode" .) "external-nginx" -}}true{{- end -}}
+{{- end }}
+
+{{- /* Non-empty ("true") when the Gateway API objects are rendered. */}}
+{{- define "teable-infra.gatewayEntry" -}}
+{{- if eq (include "teable-infra.entryMode" .) "gateway" -}}true{{- end -}}
+{{- end }}
+
+{{- /* Non-empty ("true") when Ingress objects are rendered: ingress mode, or gateway mode
+       with global.entry.legacyIngress=keep (both entries side by side while DNS moves). */}}
+{{- define "teable-infra.renderIngress" -}}
+{{- $mode := include "teable-infra.entryMode" . -}}
+{{- $legacy := (((.Values.global).entry).legacyIngress) | default "" | toString -}}
+{{- if not (has $legacy (list "" "keep" "remove")) -}}
+{{- fail (printf "global.entry.legacyIngress must be blank, keep or remove (got %q)" $legacy) -}}
+{{- end -}}
+{{- if or (eq $mode "ingress") (and (eq $mode "gateway") (eq $legacy "keep")) -}}true{{- end -}}
+{{- end }}
+
+{{- /* Effective app-runtime ingress mode. An explicit value wins
+       (infraService.appRuntime.ingressMode, then appRuntime.ingress.mode). Left blank it
+       follows the entry: "dynamic" (per-app Ingress objects created at runtime) only makes
+       sense with an Ingress controller, so it stays the default in ingress mode; every other
+       entry serves the app wildcard through infra-service ("gateway"). */}}
+{{- define "teable-infra.appIngressMode" -}}
+{{- $explicit := .Values.infraService.appRuntime.ingressMode | default .Values.appRuntime.ingress.mode | default "" | toString -}}
+{{- if $explicit -}}
+{{- $explicit -}}
+{{- else if eq (include "teable-infra.entryMode" .) "ingress" -}}
+dynamic
+{{- else -}}
+gateway
+{{- end -}}
 {{- end }}
 
 {{- /* Non-empty ("true") when the opensandbox-server sub-chart has OSEP-0011 secure

@@ -202,6 +202,17 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- if eq ((((.Values.global).entry).mode) | toString) "external-nginx" -}}true{{- end -}}
 {{- end }}
 
+{{- /* Non-empty ("true") when this chart renders its Ingress objects. The umbrella chart
+       sets global.entry.mode (default "gateway": it renders Gateway API routes to these
+       Services itself, so no Ingress here unless global.entry.legacyIngress=keep). Used on
+       its own, without the umbrella, the value is unset and this chart keeps rendering the
+       Ingress objects its server.*.ingress flags ask for. */}}
+{{- define "opensandbox-server.renderIngress" -}}
+{{- $mode := (((.Values.global).entry).mode) | default "ingress" | toString -}}
+{{- $legacy := (((.Values.global).entry).legacyIngress) | default "" | toString -}}
+{{- if or (eq $mode "ingress") (and (eq $mode "gateway") (eq $legacy "keep")) -}}true{{- end -}}
+{{- end }}
+
 {{- /* ---- Sandbox scheduling v2 (docs/sandbox-scheduling-v2.md) ----
        Switches live under global.sandboxScheduling so the umbrella chart and
        this chart read one knob. Defaults preserve existing behavior except

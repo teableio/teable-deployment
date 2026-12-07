@@ -1,0 +1,110 @@
+{{- /* Gateway API entry: Envoy Gateway traffic policies for the Gateway. They carry what the
+       Gateway API itself has no field for, set to what this platform's backends need. */}}
+{{- if and (include "teable-infra.gatewayEntry" .) ((.Values.global.entry.gateway.policies | default dict).enabled) }}
+{{- $name := include "teable-infra.gatewayName" . }}
+{{- $namespace := include "teable-infra.gatewayNamespace" . }}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ $name | quote }}
+  timeout:
+    http:
+      # How long a request (SSE and WebSocket included) may stay silent in both directions.
+      # Sandbox terminals and long-running commands are quiet for minutes at a time.
+      streamIdleTimeout: 3600s
+  path:
+    # Hand paths to the backends untouched. By default Envoy Gateway redirects on an
+    # escaped slash (%2F) and merges repeated slashes, which breaks S3 object keys and
+    # signed URLs.
+    escapedSlashesAction: KeepUnchanged
+    disableMergeSlashes: true
+  headers:
+    # A header name with an underscore (x_api_key) gets a 400 from Envoy Gateway by
+    # default; drop the header and serve the request instead, as ingress-nginx did.
+    withUnderscoresAction: DropHeader
+    # Total request header size. The Envoy default (60KiB) answers 431 to browsers that
+    # carry large cookies.
+    maxRequestHeaderLimit: 512Ki
+    earlyRequestHeaders:
+      # Never trust these from a client: Envoy would append to a client-sent
+      # X-Forwarded-For and pass the other two through as they are. Dropped here, then
+      # filled in from the real connection (X-Forwarded-For by Envoy, the other two by
+      # the route filters).
+      remove:
+        - X-Forwarded-For
+        - X-Forwarded-Host
+        - X-Real-IP
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: {{ $name | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ $name | quote }}
+  # Response compression: Brotli for clients that accept it, gzip otherwise. Envoy's
+  # default content types (JSON, JS, CSS, HTML, text, XML, SVG) leave event streams alone.
+  compressor:
+    - type: Brotli
+      brotli:
+        quality: 5
+        # Keep this. Envoy's Brotli default buffers 16MB per response being compressed;
+        # a dozen slow responses then exhaust the proxy's heap and it starts refusing
+        # requests. 16 means 64KB blocks.
+        inputBlockBits: 16
+      minContentLength: 1024
+    - type: Gzip
+      gzip:
+        compressionLevel: 5
+      minContentLength: 1024
+  timeout:
+    http:
+      # How long an idle connection to a backend pod is kept. It has to be shorter than
+      # the backend's own keep-alive, or now and then a request lands on a connection the
+      # backend is closing and gets a 503. infra-service and git-registry close idle
+      # connections after 5 seconds. Connections in use (WebSocket, long streams) do not
+      # count as idle.
+      connectionIdleTimeout: 4s
+  retry:
+    # Try another pod, up to twice, when a request fails before reaching a backend
+    # (connection refused, or reset before the request was sent). Safe for any method,
+    # and what keeps a rolling update from surfacing 503s.
+    numRetries: 2
+    retryOn:
+      triggers:
+        - connect-failure
+        - reset-before-request
+{{- if and .Values.gitRegistry.enabled .Values.gitRegistry.ingress.enabled }}
+---
+{{- /* git pushes: buffer the request and cap it at the size git-registry accepts, as the
+       proxy-body-size annotation did on the Ingress. */}}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: {{ printf "%s-git-registry" .Release.Name | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: {{ printf "%s-git-registry" .Release.Name | quote }}
+  mergeType: StrategicMerge
+  requestBuffer:
+    limit: 64Mi
+{{- end }}
+{{- end }}

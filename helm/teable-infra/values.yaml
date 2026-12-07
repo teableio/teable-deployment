@@ -124,14 +124,56 @@ global:
   # root domain; when set, per-service hostnames are derived from it (infra./sandbox./app./git.).
   # Leave blank to keep example.com placeholders.
   baseDomain: ""
-  # Entry mode. Blank (default): in-cluster Ingress objects, governed by the
-  # per-component ingress.* flags. "external-nginx": an external gateway
-  # (SLB/nginx) terminates TLS and forwards HTTP to Services directly - no
-  # Ingress/Certificate objects are rendered anywhere (this chart and
-  # sub-charts), and templates/nginx-routes.yaml renders a ConfigMap declaring
-  # the routing contract for the entry operator.
+  # How traffic enters the cluster (helm/README.md, "Entry").
+  #   gateway (default): Gateway API. The chart renders a Gateway, one HTTPRoute per
+  #     component and the Envoy Gateway traffic policies; certificates still come from
+  #     the per-component certificate settings. Requires Envoy Gateway in the cluster.
+  #   ingress: Ingress objects, governed by the per-component ingress.* flags (the
+  #     default before v2026.12; ingress-nginx is no longer maintained upstream).
+  #   external-nginx: an external gateway (SLB/nginx) terminates TLS and forwards HTTP
+  #     to Services directly - no Ingress/Gateway/Certificate objects are rendered
+  #     anywhere (this chart and sub-charts), and templates/nginx-routes.yaml renders a
+  #     ConfigMap declaring the routing contract for the entry operator.
   entry:
-    mode: ""
+    mode: gateway
+    # Only for installs that still have this chart's Ingress objects and are moving to
+    # mode: gateway. Blank (default): the chart refuses to upgrade such an install, so
+    # its entry is never dropped by accident. "keep": render the Ingress objects next to
+    # the Gateway, so both entries serve while you move DNS. "remove": delete them.
+    legacyIngress: ""
+    gateway:
+      # Name of the Gateway (and of its Envoy Gateway policies), in the release namespace.
+      name: public
+      # GatewayClass the Gateway attaches to. With create: true the chart renders it
+      # together with an EnvoyProxy holding the settings below. GatewayClass is
+      # cluster-scoped: restricted deploy accounts have an admin create it and set
+      # create: false (the envoyProxy settings below then do not apply).
+      className: teable
+      createClass: true
+      envoyProxy:
+        replicas: 2
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            cpu: "2"
+            memory: 1Gi
+        # Envoy image. Blank: the Envoy Gateway default (pulled from Docker Hub).
+        image: ""
+        service:
+          # Annotations for the LoadBalancer Service in front of Envoy, for example
+          # the ones your cloud needs for a public load balancer.
+          annotations: {}
+          # Local keeps the client address visible to the backends.
+          externalTrafficPolicy: Local
+        # Extra EnvoyProxy spec fields, merged over the generated spec.
+        spec: {}
+      # Envoy Gateway traffic policies for the Gateway: response compression, path and
+      # header handling matching what the backends expect, retries when a backend pod
+      # cannot be reached, and timeouts for long-lived connections.
+      policies:
+        enabled: true
   # ---- Sandbox security hardening (helm/README.md) ----
   # Both switches change the sandbox pod template of NEW sandboxes only, and
   # both OVERRIDE the corresponding fields of an operator batchSandboxTemplate
@@ -349,15 +391,16 @@ runtimeNetworkPolicy:
       # publicOnly only. In-cluster endpoints by namespaceSelector and/or
       # podSelector plus optional ports (container ports). Use these instead of
       # additionalAllowedCidrs on CNIs that match egress against the post-DNAT
-      # pod IP (e.g. Alibaba Cloud Terway), for example:
+      # pod IP (e.g. Alibaba Cloud Terway), for example the Envoy pods of the
+      # Gateway, so apps can reach this install's own public hostnames:
       #   - namespaceSelector:
       #       matchLabels:
-      #         kubernetes.io/metadata.name: ingress-nginx
+      #         kubernetes.io/metadata.name: envoy-gateway-system
       #     podSelector:
       #       matchLabels:
-      #         app.kubernetes.io/name: ingress-nginx
+      #         gateway.envoyproxy.io/owning-gateway-name: public
       #     ports:
-      #       - port: 443
+      #       - port: 10443   # where Envoy listens inside its pod for port 443
       additionalAllowedPeers: []
 
 appRuntime:
@@ -397,7 +440,12 @@ appRuntime:
     nodeSelector: {}
     tolerations: []
   ingress:
-    mode: dynamic
+    # How published apps are reached. Blank (default) follows global.entry.mode:
+    #   gateway: one wildcard route sends *.app.<baseDomain> to infra-service, which
+    #     forwards each app. The default with the gateway and external-nginx entries.
+    #   dynamic: infra-service creates an Ingress per app at runtime. Needs an Ingress
+    #     controller, so it is the default only with global.entry.mode: ingress.
+    mode: ""
     # Render the chart's Ingress objects for app traffic: the fixed wildcard Ingress to
     # infra-service (gateway mode only) and one Ingress per customDomains entry. Set false
     # when another entry (for example Gateway API routes you manage) serves these domains.

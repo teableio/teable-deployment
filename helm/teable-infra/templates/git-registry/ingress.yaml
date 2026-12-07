@@ -11,7 +11,7 @@
        domain; git rides the same host and certificate. */}}
 {{- $derivedTlsSecretName := printf "%s-tls" (include "teable-infra.infraHost" .) }}
 {{- $tlsSecretName := $gitRegistry.ingress.tls.secretName | default $derivedTlsSecretName }}
-{{- if $gitRegistry.ingress.enabled }}
+{{- if and $gitRegistry.ingress.enabled (include "teable-infra.renderIngress" .) }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

@@ -9,7 +9,7 @@
 {{- if include "teable-infra.externalEntry" . }}
 {{- /* Effective runtime mode: same chain the infra-service Deployment env uses, so the
        guard validates what actually runs (infraService.appRuntime.ingressMode wins when set). */}}
-{{- $appMode := .Values.infraService.appRuntime.ingressMode | default .Values.appRuntime.ingress.mode | default "dynamic" }}
+{{- $appMode := include "teable-infra.appIngressMode" . }}
 {{- if and .Values.appRuntime.enabled (ne $appMode "gateway") }}
 {{- fail "global.entry.mode=external-nginx requires the effective app-runtime ingress mode to be gateway (appRuntime.ingress.mode, or infraService.appRuntime.ingressMode when explicitly set): dynamic mode creates per-app Ingress objects at runtime, which nothing serves without an ingress controller" }}
 {{- end }}

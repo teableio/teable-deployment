@@ -239,7 +239,7 @@ spec:
             - name: APP_RUNTIME_DEFAULT_MEMORY_LIMIT
               value: {{ .Values.infraService.appRuntime.defaultMemoryLimit | default "4Gi" | quote }}
             - name: APP_RUNTIME_INGRESS_MODE
-              value: {{ .Values.infraService.appRuntime.ingressMode | default .Values.appRuntime.ingress.mode | default "dynamic" | quote }}
+              value: {{ include "teable-infra.appIngressMode" . | quote }}
             - name: APP_RUNTIME_INGRESS_CLASS_NAME
               value: {{ .Values.infraService.appRuntime.ingressClassName | default "nginx" | quote }}
             - name: APP_RUNTIME_TLS_SECRET_NAME

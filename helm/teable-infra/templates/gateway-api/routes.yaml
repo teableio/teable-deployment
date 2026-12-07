@@ -1,0 +1,296 @@
+{{- /* Gateway API entry: one HTTPRoute per component, the same hosts, paths and backends as
+       the Ingress objects (and as the routing contract of the external-nginx entry).
+       A component whose ingress.enabled flag is off gets no route.
+       Every forwarding rule sets timeouts.request to 0s: no cap on how long a request may
+       take (uploads, event streams, WebSocket); the ClientTrafficPolicy ends the ones that
+       go silent. */}}
+{{- if include "teable-infra.gatewayEntry" . }}
+{{- $root := . }}
+{{- $name := include "teable-infra.gatewayName" . }}
+{{- $namespace := include "teable-infra.gatewayNamespace" . }}
+{{- $server := index .Values "opensandbox-server" }}
+{{- $serverNamespace := $server.namespaceOverride | default "opensandbox-system" }}
+{{- $infraHost := .Values.infraService.ingress.host | default (include "teable-infra.infraHost" .) }}
+{{- $infraService := printf "%s-infra-service" .Release.Name }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: http-to-https
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: {{ $name | quote }}
+      namespace: {{ $namespace | quote }}
+      sectionName: http
+  rules:
+    # 308 keeps the request method. HTTP-01 challenge routes are more specific and win.
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            statusCode: 308
+{{- if $server.server.ingress.enabled }}
+---
+{{- /* Sandbox engine API. The Service belongs to the opensandbox-server sub-chart. */}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: opensandbox-server
+  namespace: {{ $serverNamespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "teable-infra.gatewayParentRef" (dict "root" $root "host" $infraHost) | nindent 4 }}
+  hostnames:
+    - {{ $infraHost | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ $server.server.ingress.path | default "/v1" | quote }}
+      backendRefs:
+        - name: opensandbox-server
+          port: 80
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- end }}
+{{- if and .Values.gitRegistry.enabled .Values.gitRegistry.ingress.enabled }}
+{{- $gitHost := .Values.gitRegistry.ingress.host | default (include "teable-infra.infraHost" .) }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ printf "%s-git-registry" .Release.Name | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "teable-infra.gatewayParentRef" (dict "root" $root "host" $gitHost) | nindent 4 }}
+  hostnames:
+    - {{ $gitHost | quote }}
+  rules:
+    - matches:
+        {{- if .Values.gitRegistry.basePath }}
+        - path:
+            type: PathPrefix
+            value: {{ .Values.gitRegistry.basePath | quote }}
+        {{- else }}
+        - path:
+            type: PathPrefix
+            value: /apps
+        - path:
+            type: Exact
+            value: /healthz
+        {{- end }}
+      backendRefs:
+        - name: {{ printf "%s-git-registry" .Release.Name | quote }}
+          port: 80
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- end }}
+{{- if and .Values.infraService.enabled .Values.infraService.ingress.enabled }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $infraService | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "teable-infra.gatewayParentRef" (dict "root" $root "host" $infraHost) | nindent 4 }}
+  hostnames:
+    - {{ $infraHost | quote }}
+  rules:
+    - matches:
+        {{- range (.Values.infraService.ingress.paths | default (list "/")) }}
+        - path:
+            type: PathPrefix
+            value: {{ . | quote }}
+        {{- end }}
+      backendRefs:
+        - name: {{ $infraService | quote }}
+          port: 80
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- end }}
+{{- if and .Values.minio.enabled .Values.minio.ingress.enabled }}
+{{- $s3Host := include "teable-infra.s3Host" . }}
+---
+{{- /* Path-style S3: one prefix per bucket plus the health endpoint. On the shared infra
+       host these are more specific than the console's "/" and win. */}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ printf "%s-minio" .Release.Name | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "teable-infra.gatewayParentRef" (dict "root" $root "host" $s3Host) | nindent 4 }}
+  hostnames:
+    - {{ $s3Host | quote }}
+  rules:
+    - matches:
+        {{- range $b := (values .Values.minio.buckets | sortAlpha) }}
+        - path:
+            type: PathPrefix
+            value: {{ printf "/%s" $b | quote }}
+        {{- end }}
+        - path:
+            type: PathPrefix
+            value: /minio/health
+      backendRefs:
+        - name: {{ printf "%s-minio" .Release.Name | quote }}
+          port: 9000
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- end }}
+{{- if and $server.server.gateway.enabled $server.server.gateway.ingress.enabled }}
+{{- $sandboxHost := $server.server.gateway.ingress.host | default $server.server.gateway.host | default (include "teable-infra.sandboxWildcard" .) }}
+---
+{{- /* Sandbox previews. The Service belongs to the opensandbox-server sub-chart. */}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: opensandbox-ingress-gateway
+  namespace: {{ $serverNamespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "teable-infra.gatewayParentRef" (dict "root" $root "host" $sandboxHost) | nindent 4 }}
+  hostnames:
+    - {{ $sandboxHost | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: opensandbox-ingress-gateway
+          port: 80
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- end }}
+{{- if and .Values.appRuntime.enabled (ne (toString .Values.appRuntime.ingress.enabled) "false") }}
+{{- $appHost := .Values.appRuntime.ingress.wildcardDomain | default (include "teable-infra.appWildcard" .) }}
+---
+{{- /* Published apps: infra-service forwards each app by its hostname. */}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: teable-app-runtime-gateway
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "teable-infra.gatewayParentRef" (dict "root" $root "host" $appHost) | nindent 4 }}
+  hostnames:
+    - {{ $appHost | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ $infraService | quote }}
+          port: 80
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- if .Values.appRuntime.customDomains }}{{ include "teable-infra.validateAppCustomDomains" . }}{{ end }}
+{{- range .Values.appRuntime.customDomains }}
+{{- $customHost := .host | lower | trimSuffix "." }}
+---
+{{- /* App custom domain: same backend, infra-service maps the hostname to the app. */}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "teable-infra.appCustomDomainName" $customHost | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" $root | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "teable-infra.gatewayParentRef" (dict "root" $root "host" $customHost) | nindent 4 }}
+  hostnames:
+    - {{ $customHost | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ $infraService | quote }}
+          port: 80
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" $root | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- end }}
+{{- end }}
+{{- if and .Values.teable.enabled .Values.teable.ingress.enabled }}
+{{- $teableHost := include "teable-infra.teableHost" . }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ printf "%s-teable" .Release.Name | quote }}
+  namespace: {{ $namespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  parentRefs:
+    {{- include "teable-infra.gatewayParentRef" (dict "root" $root "host" $teableHost) | nindent 4 }}
+  hostnames:
+    - {{ $teableHost | quote }}
+  rules:
+    {{- if .Values.minio.enabled }}
+    {{- /* The app builds public asset URLs as <origin>/<bucket>/..., so this host sends
+           the public bucket prefix to MinIO; without it avatars and attachments 404. */}}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: {{ printf "/%s" .Values.minio.buckets.public | quote }}
+      backendRefs:
+        - name: {{ printf "%s-minio" .Release.Name | quote }}
+          port: 9000
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+      timeouts:
+        request: 0s
+    {{- end }}
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ printf "%s-teable" .Release.Name | quote }}
+          port: 3000
+      filters:
+        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+      timeouts:
+        request: 0s
+{{- end }}
+{{- end }}

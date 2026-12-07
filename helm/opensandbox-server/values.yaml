@@ -124,16 +124,18 @@ server:
     # against the post-DNAT pod IP (e.g. Alibaba Cloud Terway): there an ipBlock
     # allow for a Service ClusterIP never matches, and pod IPs are too ephemeral
     # to pin. Each entry takes namespaceSelector and/or podSelector
-    # (NetworkPolicyPeer semantics) plus optional port scoping:
+    # (NetworkPolicyPeer semantics) plus optional port scoping. For example the
+    # Envoy pods of the umbrella chart's Gateway, so sandboxes can reach the
+    # install's own public hostnames:
     #   - namespaceSelector:
     #       matchLabels:
-    #         kubernetes.io/metadata.name: ingress-nginx
+    #         kubernetes.io/metadata.name: envoy-gateway-system
     #     podSelector:
     #       matchLabels:
-    #         app.kubernetes.io/name: ingress-nginx
+    #         gateway.envoyproxy.io/owning-gateway-name: public
     #     ports:
     #       - protocol: TCP   # defaults to TCP when omitted
-    #         port: 443
+    #         port: 10443     # where Envoy listens inside its pod for port 443
     additionalAllowedPeers: []
 
   # Lifecycle API ingress. Exposes opensandbox-server to the Control Service

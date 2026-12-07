@@ -249,7 +249,7 @@ rules:
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
     verbs: ["delete"]
-  {{- if eq (.Values.infraService.appRuntime.ingressMode | default .Values.appRuntime.ingress.mode | default "dynamic") "dynamic" }}
+  {{- if eq (include "teable-infra.appIngressMode" .) "dynamic" }}
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
     verbs: ["create", "update", "patch"]
