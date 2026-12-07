@@ -912,10 +912,12 @@ infraService:
     cacheDirs:
       - /mnt/stateful_partition/kube-ephemeral-ssd/jfsCache
       - /var/jfsCache
-  # Alibaba Cloud API credentials (optional, ACK-specific). Environment variables are only
-  # injected when accessKeySecretName is set.
+  # Alibaba Cloud API access for the backup page (optional, ACK-specific).
+  # With appRuntime.artifactOss.rrsa enabled, leave accessKeySecretName empty: the backup
+  # page then uses the same RRSA role, which needs ecs:DescribeDisks, ecs:DescribeSnapshots
+  # and ecs:DescribeAutoSnapshotPolicyEx. Set region either way.
   # alibabaCloud:
-  #   accessKeySecretName: ""                # Secret holding the AccessKey pair
+  #   accessKeySecretName: ""                # Secret holding an AccessKey pair; takes precedence over RRSA
   #   accessKeyIdKey: access-key-id          # Secret key for the AccessKey ID
   #   accessKeySecretKey: access-key-secret  # Secret key for the AccessKey secret
   #   region: cn-hangzhou

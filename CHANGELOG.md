@@ -9,6 +9,13 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Helm: the infra-service Backup page can use RRSA instead of an AccessKey.** With
+  `infraService.appRuntime.artifactOss.rrsa` enabled, you can leave
+  `infraService.alibabaCloud.accessKeySecretName` empty and grant the RRSA role read access
+  to ECS disks and snapshots. Existing AccessKey setups keep working; no action needed.
+
 ## v2026.12.3 - 2026-12-05
 
 ### Teable release.2026-12-03T16-02-08Z.4158

@@ -346,19 +346,24 @@ spec:
               {{- /* Compare as a string: `| default true` would turn an explicit false back into true. */}}
               value: {{ ternary "false" "true" (eq (toString $artifactS3.forcePathStyle) "false") | quote }}
             {{- end }}
-            {{- if and .Values.infraService.alibabaCloud .Values.infraService.alibabaCloud.accessKeySecretName }}
+            {{- with .Values.infraService.alibabaCloud }}
+            {{- if .accessKeySecretName }}
             - name: ALIBABA_CLOUD_ACCESS_KEY_ID
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.infraService.alibabaCloud.accessKeySecretName | quote }}
-                  key: {{ .Values.infraService.alibabaCloud.accessKeyIdKey | default "access-key-id" | quote }}
+                  name: {{ .accessKeySecretName | quote }}
+                  key: {{ .accessKeyIdKey | default "access-key-id" | quote }}
             - name: ALIBABA_CLOUD_ACCESS_KEY_SECRET
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Values.infraService.alibabaCloud.accessKeySecretName | quote }}
-                  key: {{ .Values.infraService.alibabaCloud.accessKeySecretKey | default "access-key-secret" | quote }}
+                  name: {{ .accessKeySecretName | quote }}
+                  key: {{ .accessKeySecretKey | default "access-key-secret" | quote }}
+            {{- end }}
+            {{- /* Region is needed without an AccessKey too: the backup page then uses the RRSA credentials. */}}
+            {{- if or .accessKeySecretName .region }}
             - name: ALIBABA_CLOUD_REGION
-              value: {{ .Values.infraService.alibabaCloud.region | default "cn-hangzhou" | quote }}
+              value: {{ .region | default "cn-hangzhou" | quote }}
+            {{- end }}
             {{- end }}
             {{- if .Values.infraService.backupProvider }}
             - name: BACKUP_PROVIDER
