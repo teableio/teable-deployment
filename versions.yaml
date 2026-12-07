@@ -5,12 +5,12 @@
 # China deployments: every ghcr.io/teableio/ image is mirrored with identical
 # tags at registry.cn-shenzhen.aliyuncs.com/teable/ (digests differ per registry; the
 # digests below are for the canonical registry shown in each reference).
-platformRelease: v2026.12.4
-releasedAt: '2026-12-07T02:42:55Z'
+platformRelease: v2026.12.5
+releasedAt: '2026-12-07T02:52:55Z'
 components:
   teable:
-    image: ghcr.io/teableio/teable:release.2026-12-03T16-02-08Z.4158
-    digest: sha256:d3187ac3dca9e56e238c45fbdb1b457026b85c32007cdd3026d2c5ee99e3b556
+    image: ghcr.io/teableio/teable:release.2026-12-06T21-15-34Z.4209
+    digest: sha256:5caab6da1be52cdb73456c15d5158c3adfc7a167f6b74dc7d092f04e9914a3a7
     architectures:
     - amd64
     - arm64
@@ -127,7 +127,7 @@ components:
       of it locally. Not used on Kubernetes.'
 teableCompatibility:
   minRelease: release.2026-07-14T12-24-39Z.2228
-  verifiedRelease: release.2026-12-03T16-02-08Z.4158
+  verifiedRelease: release.2026-12-06T21-15-34Z.4209
 requiredMigrations: []
 migrationCatalog: []
 hotSwap: true
