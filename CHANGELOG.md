@@ -9,6 +9,12 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Helm: a first install with `--wait` no longer hangs.** The storage buckets are now
+  created by a regular Job of the release instead of a post-install hook, so `--wait`
+  (the default in Terraform's `helm_release`) works. No action needed.
+
 ## v2026.12.7 - 2026-12-08
 
 - **Helm: new optional Gateway entry settings.** `global.entry.gateway` gains `noindex`

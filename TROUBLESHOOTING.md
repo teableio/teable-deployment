@@ -42,23 +42,23 @@ Create the issuer (section 2 of `helm/examples/values.example.yaml`) or point
 
 ### Teable crashloops with `NoSuchBucket` after `helm install --wait` timed out
 
-The storage buckets are created by a post-install hook, and Helm runs hooks
-only *after* `--wait` returns -- while Teable cannot become ready *without*
-the buckets. On a first install `--wait` therefore deadlocks until the
-timeout, the release is marked failed, the hook never runs, and Teable
-restarts with `NoSuchBucket: teable-public`. Install without `--wait` (see
-the quick start note).
+This happens with older charts only. They created the storage buckets in a
+post-install hook, and Helm runs hooks only *after* `--wait` returns -- while
+Teable cannot become ready *without* the buckets. A first install with
+`--wait` therefore waited until the timeout, the release was marked failed,
+the hook never ran, and Teable restarts with `NoSuchBucket: teable-public`.
 
-To recover an already-failed install, run the hooks once and clean them up
-(they are replayed outside of Helm, so Helm's hook cleanup does not apply --
-the delete removes the finished hook Jobs and their temporary RBAC, keeping
-what they produced):
+The current chart creates the buckets with a regular Job of the release
+(`<release>-minio-init-<revision>`), so `--wait` works. To recover a failed
+install, upgrade it with the current chart:
 
 ```bash
-helm get hooks <release> -n opensandbox-system | kubectl apply -f -
-kubectl wait --for=condition=complete job/<release>-minio-init -n opensandbox-system --timeout=5m
-helm get hooks <release> -n opensandbox-system | kubectl delete -f - --ignore-not-found
+helm upgrade <release> helm/teable-infra -n opensandbox-system -f my-values.yaml
+kubectl get jobs -n opensandbox-system        # <release>-minio-init-<revision> completes
 ```
+
+A finished `<release>-minio-init` Job (no revision suffix) left behind by an
+older chart is no longer used and can be deleted.
 
 ### `opensandbox-server` in `CrashLoopBackOff`: `BatchSandbox template file not found`
 

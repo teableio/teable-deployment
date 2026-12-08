@@ -1,8 +1,18 @@
 {{- /*
 Bucket bootstrap for the bundled MinIO: the app and the App Runtime artifact store
-expect their buckets to exist, and MinIO does not auto-create them. Runs as a Helm
-hook on install and on every upgrade so bucket policy drift (e.g. a manually removed
+expect their buckets to exist, and MinIO does not auto-create them.
+
+A regular Job of the release, not a Helm hook. Helm runs post-install hooks only after
+--wait returns, while the app cannot become ready without its buckets, so as a hook
+this deadlocked every first install made with --wait (the default in Terraform's
+helm_release) until the timeout.
+
+The release revision in the name gives each install and upgrade its own Job (a Job's
+pod template is immutable) and Helm removes the previous one, so the buckets are
+checked on every upgrade and bucket policy drift (e.g. a manually removed
 anonymous-download rule) is healed; --ignore-existing keeps every step idempotent.
+The name also has to differ from the hook Job earlier charts left behind
+(<release>-minio-init), which the release does not own.
 */}}
 {{- if .Values.minio.enabled }}
 {{- $namespace := .Values.infraService.namespaceOverride | default .Release.Namespace }}
@@ -11,17 +21,13 @@ anonymous-download rule) is healed; --ignore-existing keeps every step idempoten
 apiVersion: batch/v1
 kind: Job
 metadata:
-  name: {{ $serviceName }}-init
+  name: {{ $serviceName }}-init-{{ .Release.Revision }}
   namespace: {{ $namespace }}
   labels:
     app.kubernetes.io/name: minio-init
     app.kubernetes.io/instance: {{ .Release.Name }}
     app.kubernetes.io/managed-by: {{ .Release.Service }}
     app.kubernetes.io/part-of: opensandbox
-  annotations:
-    helm.sh/hook: post-install,post-upgrade
-    {{- /* before-hook-creation deletes the previous Job before creating the new one; Jobs are immutable, so this is what allows the hook to re-run on upgrades. */}}
-    helm.sh/hook-delete-policy: before-hook-creation
 spec:
   backoffLimit: 6
   template:
@@ -40,7 +46,7 @@ spec:
             - -ec
           args:
             - |
-              # The post-install hook can fire before the MinIO Pod is Ready; alias set doubles as the wait loop
+              # The Job starts together with MinIO; alias set doubles as the wait loop
               until mc alias set local "http://{{ $serviceName }}:9000" "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD"; do
                 echo "waiting for minio"
                 sleep 2

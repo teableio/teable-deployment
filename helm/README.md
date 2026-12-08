@@ -26,10 +26,8 @@ helm install teable helm/teable-infra -n opensandbox-system --create-namespace \
 
 The first install pulls images, issues certificates and runs database
 migrations — give it a few minutes (`kubectl get pods -n opensandbox-system -w`
-to watch). Do **not** add `--wait`: the storage buckets are created by a
-post-install hook, which Helm only runs *after* `--wait` would return, while
-the app cannot become ready *without* them — `--wait` deadlocks and times out
-on a first install.
+to watch). Add `--wait --timeout 15m` if you want the command to return only
+once everything is ready.
 
 Open `https://<baseDomain>` and register the first account (it becomes the
 admin). The infra console is at `https://infra.<baseDomain>`.

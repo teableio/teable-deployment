@@ -279,7 +279,8 @@ else
   # installed (cluster truth, so this also covers images swapped outside of
   # Helm), config-driven images that appear in no workload spec (app-runtime
   # base env, snapshot committer argument, engine-injected execd/egress from
-  # the live server ConfigMap), and hook workload images (helm get hooks).
+  # the live server ConfigMap), and the images of release Jobs and of hook
+  # workloads (helm get hooks).
   live_all="$(mktemp)"
   {
     while IFS='|' read -r kind name ns; do
@@ -310,8 +311,16 @@ else
         gsub(/"/,"",name); gsub(/"/,"",ns); print kind "|" name "|" ns; kind=""
       }
     ' "${manifest}")
-    # Hook workloads (minio bucket init, key generation) never show in
-    # `helm get manifest`; their images are still part of the release.
+    # Jobs of the release (minio bucket init): in the manifest, but neither a
+    # Deployment nor a DaemonSet.
+    awk -v dns="${NAMESPACE}" '
+      /^---/ { kind=""; ns="" }
+      /^kind: / { kind=$2 }
+      /^  namespace: / { if (ns=="") { ns=$2; gsub(/"/,"",ns) } }
+      kind=="Job" && /^ +image: / { img=$2; gsub(/"/,"",img); print (ns=="" ? dns : ns) "|" img "|cfg" }
+    ' "${manifest}" || true
+    # Hook workloads (key generation) never show in `helm get manifest`; their
+    # images are still part of the release.
     helm get hooks "${RELEASE}" -n "${NAMESPACE}" 2>/dev/null | awk -v dns="${NAMESPACE}" '
       /^---/ { ns="" }
       /^  namespace: / { if (ns=="") { ns=$2; gsub(/"/,"",ns) } }
