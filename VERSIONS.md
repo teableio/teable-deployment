@@ -1,6 +1,6 @@
 # Versions
 
-> Generated for platform release **v2026.12.6** (2026-12-07T08:41:55Z) -- do not edit
+> Generated for platform release **v2026.12.7** (2026-12-08T02:34:49Z) -- do not edit
 > by hand. Machine-readable copy: [`versions.yaml`](versions.yaml)
 > (schema: [`schemas/versions.schema.json`](schemas/versions.schema.json)).
 
@@ -66,11 +66,19 @@ the app first (its data is untouched by app image upgrades).
 
 ## Upgrading to this release
 
-Coming **from the platform release immediately before this one**, this
-release requires migrations before or during the upgrade (older starting
-points: see [Upgrading across releases](#upgrading-across-releases) below):
+This release is **hot-swappable from the platform release immediately
+before it**: coming from that release, updated images are the whole
+upgrade -- no data migration required. Coming from an older release, first
+check [Upgrading across releases](#upgrading-across-releases) below.
+Upgrade from this repository **checked out at the release tag** (sidecar
+pins are embedded in the compose/chart sources, not only in image
+references):
 
-- **infra-0001**: see [migration/2026-12-ingress-to-gateway-api.md](migration/2026-12-ingress-to-gateway-api.md)
+- **Docker**: re-run `./apply.sh <mode> [--with-app]` (it re-renders the
+  engine config, whose sandbox sidecar pins change between releases), then
+  `docker compose pull && docker compose up -d`.
+- **Kubernetes**: `helm upgrade` with the chart from this checkout, applying
+  `helm/examples/images.values.yaml` (see its header).
 
 ### Upgrading across releases
 

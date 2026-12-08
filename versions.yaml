@@ -5,8 +5,8 @@
 # China deployments: every ghcr.io/teableio/ image is mirrored with identical
 # tags at registry.cn-shenzhen.aliyuncs.com/teable/ (digests differ per registry; the
 # digests below are for the canonical registry shown in each reference).
-platformRelease: v2026.12.6
-releasedAt: '2026-12-07T08:41:55Z'
+platformRelease: v2026.12.7
+releasedAt: '2026-12-08T02:34:49Z'
 components:
   teable:
     image: ghcr.io/teableio/teable:release.2026-12-06T21-15-34Z.4209
@@ -128,10 +128,7 @@ components:
 teableCompatibility:
   minRelease: release.2026-07-14T12-24-39Z.2228
   verifiedRelease: release.2026-12-06T21-15-34Z.4209
-requiredMigrations:
-- id: infra-0001
-  guide: migration/2026-12-ingress-to-gateway-api.md
-  irreversible: false
+requiredMigrations: []
 migrationCatalog:
 - id: infra-0001
   guide: migration/2026-12-ingress-to-gateway-api.md
@@ -139,7 +136,7 @@ migrationCatalog:
   irreversible: false
   summary: Helm installs choose their entry before upgrading - keep Ingress (global.entry.mode=ingress)
     or move to the Gateway API entry.
-hotSwap: false
+hotSwap: true
 verified:
   docker: '2026-07-15'
   kubernetes: '2026-07-15'
