@@ -9,7 +9,7 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
-## Unreleased
+## v2026.12.8 - 2026-12-08
 
 - **Helm: a first install with `--wait` no longer hangs.** The storage buckets are now
   created by a regular Job of the release instead of a post-install hook, so `--wait`
