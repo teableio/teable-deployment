@@ -110,7 +110,8 @@
        Request: the headers the backends used to get from ingress-nginx and still read,
        filled in by the entry from the actual connection (the copies a client may send are
        dropped by the ClientTrafficPolicy first). The %...% values are expanded by Envoy.
-       Response: HSTS, which ingress-nginx added to every HTTPS response by default. */}}
+       Response: HSTS, which ingress-nginx added to every HTTPS response by default, and
+       X-Robots-Tag when the caller passes noindex (a dict with that key set). */}}
 {{- define "teable-infra.gatewayRouteFilters" -}}
 - type: RequestHeaderModifier
   requestHeaderModifier:
@@ -130,6 +131,10 @@
     set:
       - name: Strict-Transport-Security
         value: max-age=31536000; includeSubDomains
+      {{- if .noindex }}
+      - name: X-Robots-Tag
+        value: noindex, nofollow
+      {{- end }}
 {{- end }}
 
 {{- /* Labels of the Gateway API objects. Param: root. */}}

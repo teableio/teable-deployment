@@ -12,6 +12,12 @@
 {{- $serverNamespace := $server.namespaceOverride | default "opensandbox-system" }}
 {{- $infraHost := .Values.infraService.ingress.host | default (include "teable-infra.infraHost" .) }}
 {{- $infraService := printf "%s-infra-service" .Release.Name }}
+{{- $gw := .Values.global.entry.gateway | default dict }}
+{{- /* global.entry.gateway.noindex: the control plane and sandbox previews carry
+       X-Robots-Tag; published apps, their custom domains, object storage and the Teable
+       app do not. */}}
+{{- $noindex := dict "noindex" (and $gw.noindex true) }}
+{{- $robotsTxt := and $gw.noindex (($gw.policies | default dict).enabled) }}
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
@@ -57,7 +63,7 @@ spec:
         - name: opensandbox-server
           port: 80
       filters:
-        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+        {{- include "teable-infra.gatewayRouteFilters" $noindex | nindent 8 }}
       timeouts:
         request: 0s
 {{- end }}
@@ -94,7 +100,7 @@ spec:
         - name: {{ printf "%s-git-registry" .Release.Name | quote }}
           port: 80
       filters:
-        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+        {{- include "teable-infra.gatewayRouteFilters" $noindex | nindent 8 }}
       timeouts:
         request: 0s
 {{- end }}
@@ -123,7 +129,7 @@ spec:
         - name: {{ $infraService | quote }}
           port: 80
       filters:
-        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+        {{- include "teable-infra.gatewayRouteFilters" $noindex | nindent 8 }}
       timeouts:
         request: 0s
 {{- end }}
@@ -164,6 +170,35 @@ spec:
 {{- end }}
 {{- if and $server.server.gateway.enabled $server.server.gateway.ingress.enabled }}
 {{- $sandboxHost := $server.server.gateway.ingress.host | default $server.server.gateway.host | default (include "teable-infra.sandboxWildcard" .) }}
+{{- if $robotsTxt }}
+---
+{{- /* What sandbox preview hostnames answer for /robots.txt. The sandbox gateway has no
+       such path and would answer 404, which crawlers read as "everything allowed". A
+       direct response skips the route's ResponseHeaderModifier, so it sets its own
+       headers. Rendered ahead of the route that refers to it. */}}
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: HTTPRouteFilter
+metadata:
+  name: sandbox-robots-txt
+  namespace: {{ $serverNamespace | quote }}
+  labels:
+    {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+spec:
+  directResponse:
+    statusCode: 200
+    contentType: text/plain
+    body:
+      type: Inline
+      inline: |
+        User-agent: *
+        Disallow: /
+    header:
+      set:
+        - name: Strict-Transport-Security
+          value: max-age=31536000; includeSubDomains
+        - name: X-Robots-Tag
+          value: noindex, nofollow
+{{- end }}
 ---
 {{- /* Sandbox previews. The Service belongs to the opensandbox-server sub-chart. */}}
 apiVersion: gateway.networking.k8s.io/v1
@@ -179,6 +214,19 @@ spec:
   hostnames:
     - {{ $sandboxHost | quote }}
   rules:
+    {{- if $robotsTxt }}
+    # An exact match wins over the prefix below; only this one path is answered here.
+    - matches:
+        - path:
+            type: Exact
+            value: /robots.txt
+      filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: gateway.envoyproxy.io
+            kind: HTTPRouteFilter
+            name: sandbox-robots-txt
+    {{- end }}
     - matches:
         - path:
             type: PathPrefix
@@ -187,7 +235,7 @@ spec:
         - name: opensandbox-ingress-gateway
           port: 80
       filters:
-        {{- include "teable-infra.gatewayRouteFilters" . | nindent 8 }}
+        {{- include "teable-infra.gatewayRouteFilters" $noindex | nindent 8 }}
       timeouts:
         request: 0s
 {{- end }}

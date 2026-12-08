@@ -9,6 +9,12 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Helm: new optional Gateway entry settings.** `global.entry.gateway` gains `noindex`
+  (keep search engines out of the control plane and sandbox previews), `extraListeners`,
+  `keepOnDelete` and two request-header settings under `policies`. No action needed.
+
 ## v2026.12.6 - 2026-12-07
 
 - **Helm: the default entry is now the Gateway API (Envoy Gateway), not Ingress.** New

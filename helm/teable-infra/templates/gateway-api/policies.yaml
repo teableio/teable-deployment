@@ -3,6 +3,7 @@
 {{- if and (include "teable-infra.gatewayEntry" .) ((.Values.global.entry.gateway.policies | default dict).enabled) }}
 {{- $name := include "teable-infra.gatewayName" . }}
 {{- $namespace := include "teable-infra.gatewayNamespace" . }}
+{{- $policies := .Values.global.entry.gateway.policies }}
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: ClientTrafficPolicy
 metadata:
@@ -30,18 +31,20 @@ spec:
     # A header name with an underscore (x_api_key) gets a 400 from Envoy Gateway by
     # default; drop the header and serve the request instead, as ingress-nginx did.
     withUnderscoresAction: DropHeader
+    {{- with $policies.maxRequestHeaderLimit }}
     # Total request header size. The Envoy default (60KiB) answers 431 to browsers that
     # carry large cookies.
-    maxRequestHeaderLimit: 512Ki
+    maxRequestHeaderLimit: {{ . }}
+    {{- end }}
+    {{- with $policies.dropRequestHeaders }}
     earlyRequestHeaders:
       # Never trust these from a client: Envoy would append to a client-sent
       # X-Forwarded-For and pass the other two through as they are. Dropped here, then
       # filled in from the real connection (X-Forwarded-For by Envoy, the other two by
       # the route filters).
       remove:
-        - X-Forwarded-For
-        - X-Forwarded-Host
-        - X-Real-IP
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy

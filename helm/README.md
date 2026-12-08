@@ -68,6 +68,12 @@ Settings live under `global.entry.gateway`:
   A GatewayClass is cluster-scoped, so with a restricted deploy account have an
   admin create one for the `gateway.envoyproxy.io/gatewayclass-controller`
   controller and set `createClass: false` with its name.
+- `noindex`: set to `true` to keep search engines out of the control plane and
+  sandbox previews (an `X-Robots-Tag` header, plus a `/robots.txt` on sandbox
+  preview hostnames). Published apps and the Teable app are not touched.
+- `keepOnDelete`: set to `true` so that `helm uninstall` leaves the Gateway, and
+  with it the load balancer and its address, in the cluster.
+- `extraListeners`: listeners for hostnames you serve with your own routes.
 
 If you restrict sandbox or app egress with the chart's NetworkPolicies and
 sandboxes must reach your own public hostnames, allow the Envoy pods as a peer

@@ -49,6 +49,10 @@ metadata:
   namespace: {{ $namespace | quote }}
   labels:
     {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+  {{- if $gw.keepOnDelete }}
+  annotations:
+    helm.sh/resource-policy: keep
+  {{- end }}
 spec:
   {{- toYaml $spec | nindent 2 }}
 ---
@@ -58,6 +62,10 @@ metadata:
   name: {{ required "global.entry.gateway.className is required" $gw.className | quote }}
   labels:
     {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+  {{- if $gw.keepOnDelete }}
+  annotations:
+    helm.sh/resource-policy: keep
+  {{- end }}
 spec:
   controllerName: gateway.envoyproxy.io/gatewayclass-controller
   parametersRef:
@@ -74,6 +82,12 @@ metadata:
   namespace: {{ $namespace | quote }}
   labels:
     {{- include "teable-infra.gatewayLabels" . | nindent 4 }}
+  {{- if $gw.keepOnDelete }}
+  {{- /* Deleting the Gateway deletes the load balancer Envoy Gateway created for it, and
+         with it the address DNS points at. */}}
+  annotations:
+    helm.sh/resource-policy: keep
+  {{- end }}
 spec:
   gatewayClassName: {{ required "global.entry.gateway.className is required" $gw.className | quote }}
   listeners:
@@ -102,5 +116,8 @@ spec:
                   - {{ $namespace | quote }}
                   - {{ $serverNamespace | quote }}
       {{- end }}
+    {{- end }}
+    {{- with $gw.extraListeners }}
+    {{- toYaml . | nindent 4 }}
     {{- end }}
 {{- end }}
