@@ -1,6 +1,6 @@
 # Versions
 
-> Generated for platform release **v2026.12.11** (2026-12-09T07:20:36Z) -- do not edit
+> Generated for platform release **v2026.12.12** (2026-12-09T08:28:01Z) -- do not edit
 > by hand. Machine-readable copy: [`versions.yaml`](versions.yaml)
 > (schema: [`schemas/versions.schema.json`](schemas/versions.schema.json)).
 
@@ -15,7 +15,7 @@ across releases. What changed between releases: [`CHANGELOG.md`](CHANGELOG.md).
 | `teable` | `ghcr.io/teableio/teable:release.2026-12-08T14-03-22Z.4257` | amd64, arm64 | Stable channel (:latest) resolved to its release tag at generation time |
 | `teable-sandbox-agent` | `ghcr.io/teableio/teable-sandbox-agent` | - | Prefix only, no tag: at runtime the app pulls `<prefix>:<its own release tag>`, so sandbox hosts need registry access |
 | `teable-app-runtime` | `ghcr.io/teableio/teable-app-runtime:20261102T033513Z` | amd64, arm64 |  |
-| `teable-infra-service` | `ghcr.io/teableio/teable-infra-service:20261208T083403Z` | amd64, arm64 |  |
+| `teable-infra-service` | `ghcr.io/teableio/teable-infra-service:20261209T072033Z` | amd64, arm64 |  |
 | `opensandbox-server` | `ghcr.io/teableio/opensandbox-server:v1.3.0-teable.2` | amd64, arm64 | Sandbox engine 1.3.0, Teable build of upstream 1.3.0 with patches upstream does not include yet. Needs Teable at or above the minimum supported release (see Teable app compatibility) |
 | `opensandbox-ingress` | `ghcr.io/teableio/opensandbox-ingress:v1.3.0-teable.2` | amd64, arm64 | Upstream 1.3.0 code, built from the same commit and tag as the server. |
 | `opensandbox-controller` | `ghcr.io/teableio/opensandbox-controller:v1.3.0` | amd64, arm64 | Upstream 1.3.0 image, mirrored unchanged. Uses the sandbox CRDs and cluster RBAC shipped since v2026.11.32. |
