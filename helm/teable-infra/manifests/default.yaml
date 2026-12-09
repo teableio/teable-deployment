@@ -472,6 +472,12 @@ rules:
   - ''
   resources:
   - events
+  verbs:
+  - create
+  - patch
+- apiGroups:
+  - ''
+  resources:
   - pods
   verbs:
   - create
@@ -493,14 +499,6 @@ rules:
   - ''
   resources:
   - configmaps
-  verbs:
-  - get
-  - list
-  - watch
-- apiGroups:
-  - ''
-  resources:
-  - secrets
   verbs:
   - get
   - list
@@ -1587,7 +1585,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secure-access: b2904f1a4806928f5cec07fadcd41dd4e0fc9fa7efe3054315ce069e29d8f7f3
+        checksum/secure-access: 7344fb34fe81e3e982ac8e3c15acb83398c0e89189915de1c3df8f6998eca9b1
       labels:
         app.kubernetes.io/name: opensandbox-ingress-gateway
         app.kubernetes.io/instance: teable
@@ -1660,7 +1658,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-toml: 947dbb95128a774bedc154c10ad8eaf318645b0335b05b4c7afa41ffd51c9420
+        checksum/config-toml: c48eab4602cd51513e4d8a100d98ff1bd82478e875874e2938f432fd54e8696b
         checksum/batchsandbox-template: c1e2c364bbfee5f6fd2a80f821ca6412e7c3675ec3d0aa18b83f64a42b144e3a
       labels:
         app.kubernetes.io/name: opensandbox-server

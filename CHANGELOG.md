@@ -9,6 +9,14 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Helm: the sandbox controller's ClusterRole drops permissions it does not use.** It can
+  no longer read Secrets, and it can only create and patch Events, as the 1.3.0 controller
+  requires. Older controllers do not use these permissions either. `helm upgrade` applies
+  it. Restricted deploy accounts: the controller keeps working with the old role; have your
+  admin re-apply `cluster-rbac.yaml` to drop the permissions. No other action needed.
+
 ## v2026.12.10 - 2026-12-09
 
 - **Sandbox engine 1.3.0.** The engine, its execd sidecar and the preview gateway move to
