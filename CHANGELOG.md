@@ -9,6 +9,45 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-08T14-03-22Z.4257
+
+#### Feature Updates
+- AI Chat can now find and use relevant tools on enabled MCP servers as needed.
+- Paid workspaces receive alerts when AI credit usage reaches 50% and 80%, and when credits run out. Free workspaces receive alerts only when credits run out. These alerts direct workspace owners to buy credits or upgrade.
+- In spaces with large-table search acceleration enabled, searches in tables with 10,000 or more rows must wait until acceleration is ready. Eligible owners and creators can open the acceleration settings from the prompt, and the search will retry automatically once acceleration is ready. Regular browsing is unaffected.
+
+#### Bug Fixes & Improvements
+- After other users make edits, search results, result counts, navigation, and highlighting in collaborative tables update within about two seconds and respect each viewer’s permissions. Search results also refresh more reliably on slow networks, and tables no longer calculate unused column summaries.
+- Fixed an issue where the date range calendar could get stuck after a year was selected. It now jumps to the corresponding month.
+- Selection statistics such as Sum and Filled now exclude rows hidden by collapsed groups. This applies to grouping by checkbox, regular date, formula date, lookup date, or system date fields across different configured time zones.
+- Fixed an issue where database imports could stall at the row limit, and improved CSV import processing and record ownership assignment.
+- CSV and Excel imports interrupted after processing but before publishing now resume automatically after a restart without duplicating tables or records.
+- When folders are moved between projects, individually deleted resources now remain in the source project’s trash. Deleted dashboards no longer block folder moves, deletion previews no longer flag deleted resources as dependencies, and trash cleanup can now remove leftover app entries from permanently deleted projects.
+- Improved the reliability and security of MCP connections. Changing an MCP server’s address now requires its credentials to be re-entered.
+- Fixed an issue where valid connections to Gmail and other Google apps repeatedly prompted for authorization. Recent reconnections, expirations, and removals are now reflected more reliably.
+- Fixed an issue where App Builder prompts, previews, and version restoration stopped working after multiple autosaves. Draft recovery now preserves valid drafts and lets users reopen workspaces affected by corrupted drafts.
+- Reduced load times for the billing and usage pages and sped up credit refunds for high-usage workspaces. Credits used for in-app chat replies are now attributed to the app associated with the main conversation.
+- Improved security for cross-project fields, project moves, public sharing of linked fields, and collaborator role changes, and applied routine security updates to dependencies.
+- Legacy tables with no fields can now be moved to the trash. Restoring them preserves their original views and records and adds an editable primary field. If deletion could cause data loss, the system clearly explains what must be resolved before retrying.
+- Restoring fields from the trash now preserves settings, record values, constraints, and dependent fields more reliably. Tables with many columns restore faster, and clearer errors appear when restoration cannot be completed.
+- Shared views now resolve conditional lookup values more reliably.
+- Relative-date permission rules now correctly display accessible fields on matching records and allow edits to fields where users have edit permission, including across time zones and daylight saving time transitions.
+- Undoing the deletion of a formula field now correctly refreshes dependent calculated fields, including those in large tables with multiple levels of dependencies.
+- When required fields are missing or fields are incompatible, conditional rollups now show an error instead of an unfiltered total until the dependencies are restored.
+- Chat attachments can now be sent as soon as the main upload process finishes. Brief network stalls no longer leave the Send button stuck, and late-finishing uploads no longer overwrite recovered attachments.
+- Fixed a rare issue where edits made just before a database copy finished could prevent calculated values from updating promptly.
+- Improved space loading efficiency. Switching languages no longer causes pages to display raw translation keys or inconsistent English text.
+- Trash cleanup now removes public access to unpublished files more reliably and promptly.
+- Collaborators granted access through their department can now open the linked record picker when they have the required permissions.
+- Fixed an issue with updating records by filter in BYODB workspaces. Bulk updates or deletions of large numbers of records by filter are now less likely to block other operations. If an operation fails partway through, the response reports how many records were changed.
+- Testing an unconfigured automation condition now returns a clear configuration error, even when the test is triggered through another step.
+- When a pasted range extends beyond the last row in Grid, newly created single-select values now appear immediately without a refresh.
+- AI Chat no longer automatically blocks messages solely because they contain profanity or involve sensitive topics, allowing the assistant to respond or decline as appropriate.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-08T14-03-22Z.4257)
+
 ## v2026.12.8 - 2026-12-08
 
 - **Helm: a first install with `--wait` no longer hangs.** The storage buckets are now
