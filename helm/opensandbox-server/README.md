@@ -46,7 +46,7 @@ Optional: override gateway image, replicas, or resources (see `server.gateway.*`
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | `server.image.repository` | Server image repository | `ghcr.io/teableio/opensandbox-server` |
-| `server.image.tag` | Server image tag | `v0.2.0-fix11` |
+| `server.image.tag` | Server image tag | `v1.3.0-teable.2` |
 | `server.replicaCount` | Server replicas | `2` |
 | `server.resources` | CPU/memory requests and limits | See values.yaml |
 | `namespaceOverride` | Deployment namespace | `opensandbox-system` |
@@ -61,7 +61,7 @@ Optional: override gateway image, replicas, or resources (see `server.gateway.*`
 
 Versioning note:
 
-- `server.image.tag` is pinned in values.yaml (currently `v0.2.0-fix11`); it only falls
+- `server.image.tag` is pinned in values.yaml (currently `v1.3.0-teable.2`); it only falls
   back to the chart `appVersion` if you set it to an empty string.
 - The chart package `version` and the image tag are intentionally separate. A server
   release branch or tag does not automatically imply a new Helm chart package version.

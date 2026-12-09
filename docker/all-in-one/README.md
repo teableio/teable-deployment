@@ -25,9 +25,8 @@ Open `http://<machine-ip>` and register the first account (it becomes the
 admin). The console is at `http://infra.localhost` from the machine's own
 browser.
 
-> AI chat in local mode requires a Teable image released after 2026-07-14
-> (sandbox traffic rides the path-based proxy, preconfigured here); run
-> `docker compose pull teable` to update if yours is older.
+> The bundled sandbox engine needs Teable `release.2026-12-03T16-02-08Z.4158`
+> or later (see [Pin versions](#pin-versions-optional)).
 
 ### server
 
@@ -77,6 +76,12 @@ with one command:
 ```bash
 ./pin-image.sh          # resolves current versions into .env; then: docker compose up -d teable
 ```
+
+> The sandbox engine pinned in this directory needs Teable
+> `release.2026-12-03T16-02-08Z.4158` or later (`latest` is newer). If
+> `TEABLE_IMAGE` is pinned to an older release, move it forward before
+> `docker compose up -d` -- `./apply.sh` warns about it. The same minimum applies
+> when Teable runs elsewhere (runtime-only below).
 
 ## Runtime-only (Teable runs elsewhere)
 

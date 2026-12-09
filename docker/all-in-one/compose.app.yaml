@@ -61,6 +61,10 @@ services:
       TEABLE_INFRA_API_KEY: ${OPENSANDBOX_API_KEY:?run ./apply.sh first}
       TEABLE_INFRA_BUCKET: teable-agent   # virtual bucket served by infra-service's S3-compat endpoint (backed by the shared agent volume), not a MinIO bucket
       SANDBOX_OPENSANDBOX_IMAGE: ${SANDBOX_OPENSANDBOX_IMAGE:?set in .env}
+      # Per-sandbox disk limit in GiB; 0 = none. The Docker engine enforces a non-zero value as a writable-layer
+      # quota, which needs a quota-capable storage driver (overlay2 on XFS mounted with pquota); on any other
+      # driver every sandbox create fails with 400. Change it with SANDBOX_DISK in .env (this key wins over teable-app.env).
+      SANDBOX_DISK: ${SANDBOX_DISK:-0}
       # --- Automation script execution: SANDBOX_URL unset (start.sh detects this and auto-starts the integrated sandbox in-container) ---
       SANDBOX_JWT_SECRET: ${SANDBOX_JWT_SECRET:?run ./apply.sh first}
     # Image ships node; /health needs no auth. First start runs db migrations, so start_period is relaxed.

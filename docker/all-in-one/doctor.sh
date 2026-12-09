@@ -381,7 +381,12 @@ else
   # The test sandbox runs the engine's own server image: it is already present (the
   # engine runs from it), so this exercises the create/destroy loop without any image
   # download. The real agent image is preheated by the Teable app itself on startup.
-  body="{\"image\":{\"uri\":\"${OPENSANDBOX_SERVER_IMAGE}\"},\"entrypoint\":[\"tail\",\"-f\",\"/dev/null\"],\"resourceLimits\":{\"cpu\":\"1\",\"memory\":\"1Gi\",\"ephemeral-storage\":\"2Gi\"}}"
+  # Same disk limit the app sends (compose.app.yaml): SANDBOX_DISK GiB, none at 0 (the default). A non-zero
+  # value is a writable-layer quota, so a 400 here on such a limit points at the storage driver.
+  disk="${SANDBOX_DISK:-0}"; disk="${disk%%[!0-9]*}"; disk=$((10#${disk:-0}))   # parseInt-like, as the app reads it
+  limits="\"cpu\":\"1\",\"memory\":\"1Gi\""
+  [ "$disk" -gt 0 ] && limits="${limits},\"ephemeral-storage\":\"${disk}Gi\""
+  body="{\"image\":{\"uri\":\"${OPENSANDBOX_SERVER_IMAGE}\"},\"entrypoint\":[\"tail\",\"-f\",\"/dev/null\"],\"resourceLimits\":{${limits}}}"
   resp="$(curl -s -m 300 -X POST ${INFRA_HOSTHDR:+-H "Host: $INFRA_HOSTHDR"} -H "OPEN-SANDBOX-API-KEY: ${OPENSANDBOX_API_KEY:-}" -H "Content-Type: application/json" -d "$body" "${INFRA_URL}/v1/sandboxes")"
   sid="$(printf '%s' "$resp" | grep -o '"id":"[^"]*"' | head -1 | cut -d'"' -f4)"
   state="$(printf '%s' "$resp" | grep -o '"state":"[^"]*"' | head -1 | cut -d'"' -f4)"
@@ -394,19 +399,59 @@ else
     # NOTE: relies on execd's port being routable through the preview domain; if that changes,
     # switch the probe to a port the test sandbox serves itself.
     preview_host="${SANDBOX_PREVIEW_HOST:-sandbox.localhost}"; preview_host="${preview_host%%:*}"
-    if [ "$MODE" = server ]; then
-      pcode=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "https://${sid}-44772.sandbox.${BASE_DOMAIN:-}/ping")
-    else
-      pcode=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -H "Host: ${sid}-44772.${preview_host}" "${INFRA_URL}/ping")
-    fi
+    # "Running" means the container started; execd may still be a moment away from listening (502 from a
+    # refused dial), so retry briefly before calling the chain broken.
+    for _try in 1 2 3 4 5; do
+      if [ "$MODE" = server ]; then
+        pcode=$(curl -s -o /dev/null -w '%{http_code}' -m 20 "https://${sid}-44772.sandbox.${BASE_DOMAIN:-}/ping")
+      else
+        pcode=$(curl -s -o /dev/null -w '%{http_code}' -m 20 -H "Host: ${sid}-44772.${preview_host}" "${INFRA_URL}/ping")
+      fi
+      case "$pcode" in 502|503|504) sleep 1 ;; *) break ;; esac
+    done
     case "$pcode" in
       200|401) ok "sandbox preview chain *.sandbox -> caddy -> sandbox container (execd /ping -> $pcode)" ;;
       *) bad "sandbox preview chain -> $pcode (expected 200/401 from execd)" "caddy cannot reach sandbox-${sid} on the sandbox network (caddy must join SANDBOX_DOCKER_NETWORK: docker compose up -d caddy after updating compose), or *.sandbox.<domain> is not routed to the sandbox_preview block (wildcard DNS / SANDBOX_PREVIEW_HOST)" ;;
     esac
+    # Engine path proxy /v1/sandboxes/{id}/proxy/{port}: both entry modes route /v1/* straight to the engine
+    # (caddy.snippets), so it is reachable wherever the entry is. Without the engine key the engine itself
+    # must refuse (MISSING_API_KEY, opensandbox-server v0.2.0-fix11 or later), so the route is never an open
+    # door into sandboxes -- checked in both modes. With the key the request must reach execd (200; 401 from
+    # an execd access token also proves it got through): local mode's app takes this route
+    # (SANDBOX_OPENSANDBOX_USE_SERVER_PROXY=true in compose.app.local.yaml); server mode's app uses the
+    # preview subdomains instead, so there a failure is only a warning.
+    purl="${INFRA_URL}/v1/sandboxes/${sid}/proxy/44772/ping"
+    for _try in 1 2 3 4 5; do
+      kcode=$(curl -s -o /dev/null -w '%{http_code}' -m 20 ${INFRA_HOSTHDR:+-H "Host: $INFRA_HOSTHDR"} -H "OPEN-SANDBOX-API-KEY: ${OPENSANDBOX_API_KEY:-}" "$purl")
+      case "$kcode" in 502|503|504) sleep 1 ;; *) break ;; esac
+    done
+    for _try in 1 2 3 4 5; do
+      nresp=$(curl -s -m 20 -w '\n%{http_code}' ${INFRA_HOSTHDR:+-H "Host: $INFRA_HOSTHDR"} "$purl")
+      ncode="${nresp##*$'\n'}"; nbody="${nresp%$'\n'*}"
+      case "$ncode" in 502|503|504) sleep 1 ;; *) break ;; esac
+    done
+    if [ "$ncode" != 401 ] || ! printf '%s' "$nbody" | grep -q 'MISSING_API_KEY'; then
+      case "$ncode" in
+        000|502|503|504) bad "engine path proxy without the engine key -> $ncode after retries: the refusal could not be checked" "opensandbox-server and caddy logs (docker compose logs opensandbox-server caddy)" ;;
+        *) bad "engine path proxy without the engine key -> $ncode, expected 401 MISSING_API_KEY: $(printf '%s' "$nbody" | head -c 80)" "opensandbox-server must require OPEN-SANDBOX-API-KEY on /v1/sandboxes/{id}/proxy/* (v0.2.0-fix11 or later)" ;;
+      esac
+    elif [ "$kcode" != 200 ] && [ "$kcode" != 401 ]; then
+      if [ "$MODE" = server ]; then
+        warn "engine path proxy with key -> $kcode (expected 200/401); without the key it is refused" "opensandbox-server logs; the app does not use this route in server mode (it uses the preview subdomains)"
+      else
+        bad "engine path proxy with key -> $kcode (expected 200/401)" "opensandbox-server logs: local mode's chat agent traffic takes this route"
+      fi
+    else
+      ok "engine path proxy: with key -> $kcode, without -> 401 MISSING_API_KEY"
+    fi
     code=$(curl -s -o /dev/null -w '%{http_code}' -m 60 -X DELETE ${INFRA_HOSTHDR:+-H "Host: $INFRA_HOSTHDR"} -H "OPEN-SANDBOX-API-KEY: ${OPENSANDBOX_API_KEY:-}" "${INFRA_URL}/v1/sandboxes/$sid")
     [ "$code" = 204 ] && ok "sandbox destroy -> 204" || bad "sandbox destroy -> $code" "opensandbox-server logs"
   else
-    bad "sandbox create failed: $(printf '%s' "$resp" | head -c 160)" "engine / agent image pull / docker runtime (docker compose logs opensandbox-server)"
+    if [ "$disk" -gt 0 ] && printf '%s' "$resp" | grep -qi -E 'quota|storage.?opt|disk'; then
+      bad "sandbox create failed: $(printf '%s' "$resp" | head -c 160)" "SANDBOX_DISK=${disk} needs a quota-capable storage driver (overlay2 on XFS with pquota); set SANDBOX_DISK=0 in .env, or move Docker onto such a filesystem"
+    else
+      bad "sandbox create failed: $(printf '%s' "$resp" | head -c 160)" "engine / agent image pull / docker runtime (docker compose logs opensandbox-server)"
+    fi
   fi
 fi
 

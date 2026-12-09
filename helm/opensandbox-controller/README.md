@@ -28,7 +28,7 @@ To install the chart with the release name `opensandbox-controller`:
 ```bash
 helm install opensandbox-controller ./opensandbox-controller \
   --set controller.image.repository=<your-registry>/opensandbox-controller \
-  --set controller.image.tag=v0.1.0 \
+  --set controller.image.tag=v1.3.0 \
   --namespace opensandbox-system \
   --create-namespace
 ```
@@ -69,7 +69,7 @@ kubectl delete crd sandboxsnapshots.sandbox.opensandbox.io
 |------|-------------|-------|
 | `controller.image.repository` | Controller image repository | `ghcr.io/teableio/opensandbox-controller` |
 | `controller.image.pullPolicy` | Image pull policy | `IfNotPresent` |
-| `controller.image.tag` | Image tag (falls back to the chart appVersion when empty) | `v0.2.0-amd64` |
+| `controller.image.tag` | Image tag (falls back to the chart appVersion when empty) | `v1.3.0` |
 | `controller.replicaCount` | Number of controller replicas | `1` |
 | `controller.resources.limits.cpu` | CPU resource limits | `500m` |
 | `controller.resources.limits.memory` | Memory resource limits | `128Mi` |

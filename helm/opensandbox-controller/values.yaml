@@ -20,7 +20,7 @@ controller:
     # -- Image pull policy
     pullPolicy: IfNotPresent
     # -- Overrides the image tag whose default is the chart appVersion
-    tag: "v0.2.0"
+    tag: "v1.3.0"
   
   # -- Number of controller replicas
   replicaCount: 1

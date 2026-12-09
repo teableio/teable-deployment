@@ -403,9 +403,11 @@ global:
 
 `seccompProfile` is safe to flip on its own. `nonRoot` needs preparation:
 
-- It requires `opensandbox-server` >= `v0.2.0-fix7` and `opensandbox-execd` >=
-  `v1.0.19-fix3` -- the versions pinned by this release. With an older execd
-  every command inside a non-root sandbox fails with `operation not permitted`.
+- It requires an `opensandbox-server` that backfills the container-level
+  securityContext and an `opensandbox-execd` that handles an unprivileged
+  identity: the 1.3.0 builds pinned by this release have both (as did
+  `v0.2.0-fix7` / `v1.0.19-fix3` and later). With an older execd every command
+  inside a non-root sandbox fails with `operation not permitted`.
   The identity is fixed at uid/gid 1000, matching the agent image; a different
   uid would hit the same failure.
 - Agents can no longer install **system** packages (`sudo apt-get install`);

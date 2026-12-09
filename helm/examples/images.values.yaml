@@ -38,15 +38,15 @@ opensandbox-controller:
   controller:
     image:
       repository: ghcr.io/teableio/opensandbox-controller
-      tag: v0.2.0
+      tag: v1.3.0
     snapshot:
       imageCommitterImage: ghcr.io/teableio/opensandbox-image-committer:v0.1.0
 opensandbox-server:
   server:
     image:
       repository: ghcr.io/teableio/opensandbox-server
-      tag: v0.2.0-fix11
+      tag: v1.3.0-teable.2
     gateway:
       image:
         repository: ghcr.io/teableio/opensandbox-ingress
-        tag: v1.0.7-fix1
+        tag: v1.3.0-teable.2

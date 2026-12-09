@@ -152,7 +152,7 @@ app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{- define "opensandbox-server.ingressGatewayImage" -}}
-{{- $tag := .Values.server.gateway.image.tag | default "v1.0.7-fix1" }}
+{{- $tag := .Values.server.gateway.image.tag | default "v1.3.0-teable.2" }}
 {{- printf "%s:%s" .Values.server.gateway.image.repository $tag }}
 {{- end }}
 

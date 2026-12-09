@@ -209,10 +209,11 @@ global:
     seccompProfile: ""
     # Run sandboxes as uid/gid 1000 (the identity baked into the agent image),
     # with privilege escalation denied and all capabilities dropped. REQUIRES
-    # opensandbox-server >= v0.2.0-fix7 (container-level securityContext
-    # backfill) and opensandbox-execd >= v1.0.19-fix3 (an older execd fails
-    # every command with "operation not permitted" when the sandbox is not
-    # root) -- both are the pinned versions of this release.
+    # an opensandbox-server with the container-level securityContext backfill
+    # and an opensandbox-execd that handles an unprivileged identity (an older
+    # execd fails every command with "operation not permitted" when the sandbox
+    # is not root): the 1.3.0 builds pinned by this release have both, as did
+    # v0.2.0-fix7 / v1.0.19-fix3 and later.
     # Two consequences to plan for: agents can no longer install system
     # packages with sudo (user-space installs via uv/pip/npm/pnpm are
     # unaffected), and a shared sandbox volume needs a one-time migration plus

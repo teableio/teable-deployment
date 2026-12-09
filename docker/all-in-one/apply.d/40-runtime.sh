@@ -26,22 +26,75 @@ retire_pin() {  # $1=current value, $2=old tags (space separated), $3=new tag, $
   printf '%s' "${cur}"
 }
 if [ -n "${EXECD_IMAGE:-}" ]; then
-  migrated="$(retire_pin "${EXECD_IMAGE}" "v1.0.19-fix1 v1.0.19-fix2" "v1.0.19-fix3" "opensandbox-execd")"
+  migrated="$(retire_pin "${EXECD_IMAGE}" "v1.0.19-fix1 v1.0.19-fix2 v1.0.19-fix3" "v1.3.0-teable.2" "opensandbox-execd")"
   [ "${migrated}" = "${EXECD_IMAGE}" ] || echo "[~] EXECD_IMAGE ${EXECD_IMAGE} is superseded; updating .env to ${migrated}"
   EXECD_IMAGE="${migrated}"
 fi
+if [ -n "${EGRESS_IMAGE:-}" ]; then
+  migrated="$(retire_pin "${EGRESS_IMAGE}" "v1.0.12" "v1.3.0" "opensandbox-egress")"
+  [ "${migrated}" = "${EGRESS_IMAGE}" ] || echo "[~] EGRESS_IMAGE ${EGRESS_IMAGE} is superseded; updating .env to ${migrated}"
+  EGRESS_IMAGE="${migrated}"
+fi
 if [ -n "${OPENSANDBOX_SERVER_IMAGE:-}" ]; then
-  migrated="$(retire_pin "${OPENSANDBOX_SERVER_IMAGE}" "v0.2.0-fix4 v0.2.0-fix5 v0.2.0-fix6 v0.2.0-fix7 v0.2.0-fix8 v0.2.0-fix9 v0.2.0-fix10" "v0.2.0-fix11" "opensandbox-server")"
+  migrated="$(retire_pin "${OPENSANDBOX_SERVER_IMAGE}" "v0.2.0-fix4 v0.2.0-fix5 v0.2.0-fix6 v0.2.0-fix7 v0.2.0-fix8 v0.2.0-fix9 v0.2.0-fix10 v0.2.0-fix11" "v1.3.0-teable.2" "opensandbox-server")"
   if [ "${migrated}" != "${OPENSANDBOX_SERVER_IMAGE}" ]; then
     echo "[~] OPENSANDBOX_SERVER_IMAGE ${OPENSANDBOX_SERVER_IMAGE} is superseded; updating .env to ${migrated}"
     set_kv OPENSANDBOX_SERVER_IMAGE "${migrated}" "$ENV_FILE"
+    OPENSANDBOX_SERVER_IMAGE="${migrated}"
   fi
 fi
-EXECD_IMAGE="${EXECD_IMAGE:-ghcr.io/teableio/opensandbox-execd:v1.0.19-fix3}"
-EGRESS_IMAGE="${EGRESS_IMAGE:-ghcr.io/teableio/opensandbox-egress:v1.0.12}"
+# Sandbox engine 1.3.0 (the default pins above) needs Teable ENGINE_MIN_APP or later: older apps send a
+# 0Gi disk request it rejects when SANDBOX_DISK=0, or read a diagnostics route it no longer serves and
+# notice dead sandboxes late. Warn when the bundled app is pinned to an older release tag (latest/beta
+# and digest pins cannot be judged here).
+ENGINE_MIN_APP="release.2026-12-03T16-02-08Z.4158"
+if [ "$WITH_APP" = 1 ]; then
+  app_ref="${TEABLE_IMAGE:-}"; app_ref="${app_ref%%@*}"; app_tag="${app_ref##*:}"
+  case "${app_ref}" in
+    *:release.*)
+      app_ts="${app_tag#release.}"; app_ts="${app_ts%%Z*}"; app_ts="${app_ts//[!0-9]/}"
+      min_ts="${ENGINE_MIN_APP#release.}"; min_ts="${min_ts%%Z*}"; min_ts="${min_ts//[!0-9]/}"
+      if [ "${#app_ts}" = 14 ] && [ "${app_ts}" -lt "${min_ts}" ]; then
+        echo "[!] TEABLE_IMAGE is pinned to ${app_tag}, older than ${ENGINE_MIN_APP}, which the sandbox"
+        echo "    engine needs. Move TEABLE_IMAGE forward (e.g. back to :latest, then ./pin-image.sh) before"
+        echo "    docker compose up -d; otherwise sandbox creation can fail and dead sandboxes are noticed late."
+      fi
+      ;;
+  esac
+fi
+EXECD_IMAGE="${EXECD_IMAGE:-ghcr.io/teableio/opensandbox-execd:v1.3.0-teable.2}"
+EGRESS_IMAGE="${EGRESS_IMAGE:-ghcr.io/teableio/opensandbox-egress:v1.3.0}"
 # Persist the effective pins into .env so the operator sees exactly what runs.
 set_kv EXECD_IMAGE "${EXECD_IMAGE}" "$ENV_FILE"
 set_kv EGRESS_IMAGE "${EGRESS_IMAGE}" "$ENV_FILE"
+# compose.app.yaml now sets SANDBOX_DISK (default 0 = no disk limit), which wins over teable-app.env.
+# Move a value an operator put in teable-app.env to .env (unless .env already sets one) and comment the
+# old line out, so it is carried over exactly once and cannot come back after .env is edited later.
+if [ "$WITH_APP" = 1 ] && [ -f teable-app.env ] && grep -qE '^[[:space:]]*SANDBOX_DISK=' teable-app.env; then
+  app_disk="$(sed -n 's/^[[:space:]]*SANDBOX_DISK=//p' teable-app.env | tail -n 1 | tr -d '\r' \
+    | sed -e 's/[[:space:]]#.*$//' -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'\$/\1/")"
+  if grep -qE '^SANDBOX_DISK=' "$ENV_FILE"; then
+    echo "[~] SANDBOX_DISK in teable-app.env is ignored (.env sets it); commenting it out there"
+  else
+    # Whole numbers only: .env is sourced as shell, so a value like "15 GiB" would break it.
+    case "${app_disk}" in
+      ""|*[!0-9]*)
+        echo "[!] SANDBOX_DISK='${app_disk}' in teable-app.env is not a whole number of GiB; not carried over, so"
+        echo "    sandboxes get no disk limit. Set SANDBOX_DISK in .env if you want one." ;;
+      *)
+        set_kv SANDBOX_DISK "${app_disk}" "$ENV_FILE"
+        echo "[~] SANDBOX_DISK=${app_disk} moved from teable-app.env to .env (compose.app.yaml sets it now)" ;;
+    esac
+  fi
+  tmp="$(mktemp)"
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "${line#"${line%%[![:space:]]*}"}" in
+      SANDBOX_DISK=*) printf '# moved to .env by apply.sh: %s\n' "$line" ;;
+      *) printf '%s\n' "$line" ;;
+    esac
+  done < teable-app.env > "$tmp"
+  mv "$tmp" teable-app.env
+fi
 SANDBOX_NET="${SANDBOX_DOCKER_NETWORK:-teable-sandbox-net}"
 
 # Private-CA trust for sandboxes (advanced, .env): PRIVATE_CA_FILE (validated by 25-tls.sh; the

@@ -9,6 +9,29 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Sandbox engine 1.3.0.** The engine, its execd sidecar and the preview gateway move to
+  `v1.3.0-teable.2`; the controller and the egress sidecar move to the upstream `v1.3.0`
+  images. It needs Teable `release.2026-12-03T16-02-08Z.4158` or later: the stable channel
+  is past it, so act only if you pin an older app release (upgrade the app first).
+  Kubernetes: `helm upgrade`; restricted deploy accounts need the CRDs and cluster RBAC from
+  v2026.11.32 and v2026.12.1 -- if your admin has not re-applied `crds.yaml` and
+  `cluster-rbac.yaml` since, do that first. Docker: re-run `./apply.sh`, which moves the old
+  default engine pins in `.env` to the new ones and warns if `TEABLE_IMAGE` is pinned to an
+  older app release, then `docker compose up -d`.
+- **Docker: sandboxes have no disk limit by default.** `SANDBOX_DISK` now
+  defaults to `0`, so sandbox creation keeps working on storage drivers that
+  cannot enforce disk quotas; `./doctor.sh` tests the same setting. A `SANDBOX_DISK` you
+  set in `teable-app.env` moves to `.env` on the next `./apply.sh` (the old line is
+  commented out). No action needed.
+- **Docker: sandbox ports are reachable from this host only.** The sandbox
+  engine now publishes each sandbox's ports on 127.0.0.1 instead of every
+  network interface; previews keep working through the entry proxy. No action needed.
+- **Docker: `./doctor.sh` checks the engine path proxy in both modes.** In server mode too,
+  it now verifies that `/v1/sandboxes/{id}/proxy/*` refuses requests without the engine key.
+  No action needed.
+
 ## v2026.12.9 - 2026-12-09
 
 ### Teable release.2026-12-08T14-03-22Z.4257
