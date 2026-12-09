@@ -755,6 +755,15 @@ rules:
   - list
   - watch
 - apiGroups:
+  - gateway.networking.k8s.io
+  resources:
+  - gateways
+  - httproutes
+  verbs:
+  - get
+  - list
+  - watch
+- apiGroups:
   - metrics.k8s.io
   resources:
   - nodes
@@ -1585,7 +1594,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secure-access: 7344fb34fe81e3e982ac8e3c15acb83398c0e89189915de1c3df8f6998eca9b1
+        checksum/secure-access: fb18efd3145b68dc6bc55a57fbdf57b6c7b7c279fe8c9306bcc667ed0bf6801d
       labels:
         app.kubernetes.io/name: opensandbox-ingress-gateway
         app.kubernetes.io/instance: teable
@@ -1658,7 +1667,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-toml: c48eab4602cd51513e4d8a100d98ff1bd82478e875874e2938f432fd54e8696b
+        checksum/config-toml: ca613b29025fe03606a1b465616b85b63e12c67dc063195acce3da124e23917c
         checksum/batchsandbox-template: c1e2c364bbfee5f6fd2a80f821ca6412e7c3675ec3d0aa18b83f64a42b144e3a
       labels:
         app.kubernetes.io/name: opensandbox-server
