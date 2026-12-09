@@ -9,7 +9,7 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
-## Unreleased
+## v2026.12.11 - 2026-12-09
 
 - **Helm: the sandbox controller's ClusterRole drops permissions it does not use.** It can
   no longer read Secrets, and it can only create and patch Events, as the 1.3.0 controller

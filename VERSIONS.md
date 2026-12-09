@@ -1,6 +1,6 @@
 # Versions
 
-> Generated for platform release **v2026.12.10** (2026-12-09T04:08:07Z) -- do not edit
+> Generated for platform release **v2026.12.11** (2026-12-09T07:20:36Z) -- do not edit
 > by hand. Machine-readable copy: [`versions.yaml`](versions.yaml)
 > (schema: [`schemas/versions.schema.json`](schemas/versions.schema.json)).
 
