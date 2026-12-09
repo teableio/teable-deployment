@@ -9,6 +9,23 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-09T09-52-51Z.4274
+
+#### Bug Fixes & Improvements
+
+- Fixed an issue where the snapshot recorded for a queued workflow run did not match the version that actually ran. This improves variable display, reruns of failed steps, and run recovery.
+- Fixed an issue where expired URLs were reused when reading attachments. If signing fails, v2 read requests now return an error instead of an expired attachment URL.
+- API search results now show nested fields in request bodies, making required attachment parameters easier to find.
+- Strengthened password security for shared views. Existing access cookies remain valid until their normal expiration, including during scheduled key rotations.
+- Fixed an issue where tables undergoing schema changes could disappear from sidebar folders or reappear at the project root. When a folder is deleted, the Trash preview now includes these tables, and the folder cannot be permanently deleted until it is empty.
+- Fixed an issue with multi-value lookups, including attachments and multi-select fields, so that all values and their multiplicity metadata are preserved in tables, formulas, rollups, filters, search, exports, and API responses.
+- Users are now reliably notified when an AI generation task is canceled, even if the task details are incomplete.
+- An account or space cannot be deleted while the space still has an active direct subscription, including a standalone add-on or a subscription with a failed payment. The subscription must be canceled first.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-09T09-52-51Z.4274)
+
 ## v2026.12.12 - 2026-12-09
 
 - **Console: Gateways and HTTPRoutes are listed.** The Kubernetes page shows them together
