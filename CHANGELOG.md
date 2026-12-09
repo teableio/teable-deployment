@@ -9,6 +9,18 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Console: Gateways and HTTPRoutes are listed.** The Kubernetes page shows them together
+  with Ingresses on one "Gateways" tab, and installs on the default Gateway API entry no
+  longer get a "Git Registry Ingress" warning. No action needed. Restricted deploy accounts:
+  the tab lists Ingresses only until your admin re-applies `cluster-rbac.yaml`.
+- **Rotating the API key in the console no longer breaks the next upgrade.** A rotation used
+  to remove the Helm ownership from the key Secret, so the next `helm upgrade` deleted it.
+  If you rotated the key on an earlier version, run these before upgrading:
+  `kubectl -n <namespace> annotate secret opensandbox-api-key meta.helm.sh/release-name=<release> meta.helm.sh/release-namespace=<namespace>`
+  `kubectl -n <namespace> label secret opensandbox-api-key app.kubernetes.io/managed-by=Helm`
+
 ## v2026.12.11 - 2026-12-09
 
 - **Helm: the sandbox controller's ClusterRole drops permissions it does not use.** It can
@@ -16,16 +28,6 @@ release's `versions.yaml`. Hot-swappable; no action needed.
   requires. Older controllers do not use these permissions either. `helm upgrade` applies
   it. Restricted deploy accounts: the controller keeps working with the old role; have your
   admin re-apply `cluster-rbac.yaml` to drop the permissions. No other action needed.
-- **Console: the Gateway entry is visible.** The Kubernetes page lists Gateways and
-  HTTPRoutes next to Ingresses under one "Gateways" tab, and the overview no longer shows a
-  "Git Registry Ingress" warning on installs that use the default Gateway API entry.
-  No action needed; with a restricted deploy account, have your admin re-apply
-  `cluster-rbac.yaml` so the console can read them (until then the tab lists Ingresses only).
-- **Rotating the API key from the console no longer breaks the next upgrade.** A rotation
-  used to strip the Helm ownership from the key Secret, and the following `helm upgrade`
-  deleted it. If you rotated the key on an earlier version, restore the ownership before
-  upgrading: `kubectl -n <namespace> annotate secret opensandbox-api-key meta.helm.sh/release-name=<release> meta.helm.sh/release-namespace=<namespace>`
-  and `kubectl -n <namespace> label secret opensandbox-api-key app.kubernetes.io/managed-by=Helm`.
 
 ## v2026.12.10 - 2026-12-09
 
