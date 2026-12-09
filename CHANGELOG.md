@@ -9,7 +9,7 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
-## Unreleased
+## v2026.12.10 - 2026-12-09
 
 - **Sandbox engine 1.3.0.** The engine, its execd sidecar and the preview gateway move to
   `v1.3.0-teable.2`; the controller and the egress sidecar move to the upstream `v1.3.0`

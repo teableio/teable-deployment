@@ -5,8 +5,8 @@
 # China deployments: every ghcr.io/teableio/ image is mirrored with identical
 # tags at registry.cn-shenzhen.aliyuncs.com/teable/ (digests differ per registry; the
 # digests below are for the canonical registry shown in each reference).
-platformRelease: v2026.12.9
-releasedAt: '2026-12-09T02:40:18Z'
+platformRelease: v2026.12.10
+releasedAt: '2026-12-09T04:08:07Z'
 components:
   teable:
     image: ghcr.io/teableio/teable:release.2026-12-08T14-03-22Z.4257
@@ -34,34 +34,33 @@ components:
     - amd64
     - arm64
   opensandbox-server:
-    image: ghcr.io/teableio/opensandbox-server:v0.2.0-fix11
-    digest: sha256:3fd3e584285edc79850d998e7fcfa5def37dac2b0d40120f73f3d49ef58236e0
+    image: ghcr.io/teableio/opensandbox-server:v1.3.0-teable.2
+    digest: sha256:b3116a7e903b9a99dfc2d7bf5259fb1f39a03850ee53eec8f1839bb7606f8e2c
     architectures:
     - amd64
     - arm64
-    note: 'Patched build: adds the /v1 mount-prefix fix for proxied sandbox endpoints
-      (path-proxy mode needs >= fix5), docker-runtime sandbox_env/sandbox_binds for
-      private-CA trust (>= fix6), the container-level securityContext backfill plus
-      shared-volume subPath pre-creation that unprivileged sandboxes need (>= fix7),
-      docker-runtime workspace-directory ownership pre-creation (>= fix8), and setgid/sticky
-      bits accepted in the subPath pre-creation dir_mode (>= fix9), and API-key enforcement
-      on the sandbox path-proxy routes including WebSocket (>= fix11); upstream does
-      not include them yet.'
+    note: 'Sandbox engine 1.3.0, Teable build of upstream 1.3.0 with patches upstream
+      does not include yet. Needs Teable at or above the minimum supported release
+      (see Teable app compatibility); the patches: Kubernetes resource requests and
+      BatchSandbox template merging, the /v1 mount prefix and API-key enforcement
+      on the sandbox proxy routes (including WebSocket), `kubernetes.execd_delivery
+      = image_volume`, shared-volume subPath pre-creation for unprivileged sandboxes,
+      and the out-of-memory reason in Docker sandbox status.'
   opensandbox-ingress:
-    image: ghcr.io/teableio/opensandbox-ingress:v1.0.7-fix1
-    digest: sha256:6874e34b6968137bc6234e3c4975d88dcfc7dc133a98b67396c7088165a48f6f
+    image: ghcr.io/teableio/opensandbox-ingress:v1.3.0-teable.2
+    digest: sha256:28fed77363416032a8444314286473a4a89563ea0eb2c663d9077827aa86ab7e
     architectures:
     - amd64
     - arm64
-    note: 'Patched build: upstream v1.0.7 plus a WebSocket close fix (when a client
-      disconnects without a close frame, the gateway no longer relays the reserved
-      close codes 1005/1006/1015 to the sandbox).'
+    note: Upstream 1.3.0 code, built from the same commit and tag as the server.
   opensandbox-controller:
-    image: ghcr.io/teableio/opensandbox-controller:v0.2.0
-    digest: sha256:a9a5f73c1785ebd955336ffa313973a35c1a1b662cb7afc4ea82d92021b3532a
+    image: ghcr.io/teableio/opensandbox-controller:v1.3.0
+    digest: sha256:753d4a56ea4efe632dcbcc0efc27658ec351014b852a797b16e1e653dd9f9048
     architectures:
     - amd64
     - arm64
+    note: Upstream 1.3.0 image, mirrored unchanged. Uses the sandbox CRDs and cluster
+      RBAC shipped since v2026.11.32.
   opensandbox-image-committer:
     image: ghcr.io/teableio/opensandbox-image-committer:v0.1.0
     digest: sha256:d72cce22ff1ea248e86620e945b7cf12615db74c8a8402fcc01dbfa4a09e7442
@@ -71,23 +70,22 @@ components:
     note: Also used as the hold container of the app-triggered agent-image preheat
       DaemonSet (created by infra-service at runtime).
   opensandbox-execd:
-    image: ghcr.io/teableio/opensandbox-execd:v1.0.19-fix3
-    digest: sha256:996e8460bd58ef7fb2680a2884f3a36ddf37755fc819f942b5f70a82b745c11b
+    image: ghcr.io/teableio/opensandbox-execd:v1.3.0-teable.2
+    digest: sha256:46a93fd39cfd07d9039a3f9a95efce6b834205e72917929b08d9811171863a47
     architectures:
     - amd64
     - arm64
-    note: 'Patched build: upstream v1.0.19 (the execd release matching server v0.2.0),
-      the issue #1064 fix (owner/group on auto-created parent directories) and, from
-      fix3, the credential handling an unprivileged sandbox needs (an older execd
-      fails every command with `operation not permitted`); injected by the server
-      into every sandbox.'
+    note: Upstream 1.3.0 code built from the server's commit and tag, injected by
+      the server into every sandbox. Includes the credential handling an unprivileged
+      sandbox needs; the tag is baked into the binary.
   opensandbox-egress:
-    image: ghcr.io/teableio/opensandbox-egress:v1.0.12
-    digest: sha256:ddf92e8f303c5715c8bbe8f346af80d7f14efaef6d760add92bf50e558b06c2a
+    image: ghcr.io/teableio/opensandbox-egress:v1.3.0
+    digest: sha256:754647d1dd87a177b53e724bfab15ca1d631251489b44283f3296e5423bcb67d
     architectures:
     - amd64
     - arm64
-    note: Per-sandbox egress sidecar, started by the server on demand.
+    note: Upstream 1.3.0 image, mirrored unchanged. Per-sandbox egress sidecar, started
+      by the server on demand.
   postgres:
     image: postgres:15.4
     digest: sha256:d1168ad5397bf9c94cc417c530469805a8767ed585481d93f174461ac8557e3a
@@ -126,7 +124,7 @@ components:
       the automatic-certificate mode builds a Cloudflare DNS-plugin variant on top
       of it locally. Not used on Kubernetes.'
 teableCompatibility:
-  minRelease: release.2026-07-14T12-24-39Z.2228
+  minRelease: release.2026-12-03T16-02-08Z.4158
   verifiedRelease: release.2026-12-08T14-03-22Z.4257
 requiredMigrations: []
 migrationCatalog:

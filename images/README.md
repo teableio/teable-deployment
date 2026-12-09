@@ -1,6 +1,6 @@
 # Images
 
-> Generated for platform release **v2026.12.9** -- do not edit by hand.
+> Generated for platform release **v2026.12.10** -- do not edit by hand.
 > The authoritative pin list (with digests) is [`../versions.yaml`](../versions.yaml).
 
 All first-party images are published multi-arch (amd64 + arm64) and
@@ -17,12 +17,12 @@ images; the digests match the upstream builds):
 | `ghcr.io/teableio/teable:release.2026-12-08T14-03-22Z.4257` | `registry.cn-shenzhen.aliyuncs.com/teable/teable:release.2026-12-08T14-03-22Z.4257` |
 | `ghcr.io/teableio/teable-app-runtime:20261102T033513Z` | `registry.cn-shenzhen.aliyuncs.com/teable/teable-app-runtime:20261102T033513Z` |
 | `ghcr.io/teableio/teable-infra-service:20261208T083403Z` | `registry.cn-shenzhen.aliyuncs.com/teable/teable-infra-service:20261208T083403Z` |
-| `ghcr.io/teableio/opensandbox-server:v0.2.0-fix11` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-server:v0.2.0-fix11` |
-| `ghcr.io/teableio/opensandbox-ingress:v1.0.7-fix1` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-ingress:v1.0.7-fix1` |
-| `ghcr.io/teableio/opensandbox-controller:v0.2.0` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-controller:v0.2.0` |
+| `ghcr.io/teableio/opensandbox-server:v1.3.0-teable.2` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-server:v1.3.0-teable.2` |
+| `ghcr.io/teableio/opensandbox-ingress:v1.3.0-teable.2` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-ingress:v1.3.0-teable.2` |
+| `ghcr.io/teableio/opensandbox-controller:v1.3.0` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-controller:v1.3.0` |
 | `ghcr.io/teableio/opensandbox-image-committer:v0.1.0` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-image-committer:v0.1.0` |
-| `ghcr.io/teableio/opensandbox-execd:v1.0.19-fix3` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-execd:v1.0.19-fix3` |
-| `ghcr.io/teableio/opensandbox-egress:v1.0.12` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-egress:v1.0.12` |
+| `ghcr.io/teableio/opensandbox-execd:v1.3.0-teable.2` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-execd:v1.3.0-teable.2` |
+| `ghcr.io/teableio/opensandbox-egress:v1.3.0` | `registry.cn-shenzhen.aliyuncs.com/teable/opensandbox-egress:v1.3.0` |
 | `ghcr.io/teableio/minio:RELEASE.2025-04-22T22-12-26Z` | `registry.cn-shenzhen.aliyuncs.com/teable/minio:RELEASE.2025-04-22T22-12-26Z` |
 | `ghcr.io/teableio/minio-mc:RELEASE.2025-04-16T18-13-26Z` | `registry.cn-shenzhen.aliyuncs.com/teable/minio-mc:RELEASE.2025-04-16T18-13-26Z` |
 
@@ -47,12 +47,12 @@ for img in \
     ghcr.io/teableio/teable:release.2026-12-08T14-03-22Z.4257 \
     ghcr.io/teableio/teable-app-runtime:20261102T033513Z \
     ghcr.io/teableio/teable-infra-service:20261208T083403Z \
-    ghcr.io/teableio/opensandbox-server:v0.2.0-fix11 \
-    ghcr.io/teableio/opensandbox-ingress:v1.0.7-fix1 \
-    ghcr.io/teableio/opensandbox-controller:v0.2.0 \
+    ghcr.io/teableio/opensandbox-server:v1.3.0-teable.2 \
+    ghcr.io/teableio/opensandbox-ingress:v1.3.0-teable.2 \
+    ghcr.io/teableio/opensandbox-controller:v1.3.0 \
     ghcr.io/teableio/opensandbox-image-committer:v0.1.0 \
-    ghcr.io/teableio/opensandbox-execd:v1.0.19-fix3 \
-    ghcr.io/teableio/opensandbox-egress:v1.0.12 \
+    ghcr.io/teableio/opensandbox-execd:v1.3.0-teable.2 \
+    ghcr.io/teableio/opensandbox-egress:v1.3.0 \
     postgres:15.4 \
     redis:7.2.4 \
     ghcr.io/teableio/minio:RELEASE.2025-04-22T22-12-26Z \
