@@ -1,6 +1,6 @@
 # Versions
 
-> Generated for platform release **v2026.12.14** (2026-12-10T10:31:51Z) -- do not edit
+> Generated for platform release **v2026.12.15** (2026-12-11T11:20:07Z) -- do not edit
 > by hand. Machine-readable copy: [`versions.yaml`](versions.yaml)
 > (schema: [`schemas/versions.schema.json`](schemas/versions.schema.json)).
 
@@ -12,10 +12,10 @@ across releases. What changed between releases: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Component | Image | Architectures | Notes |
 |---|---|---|---|
-| `teable` | `ghcr.io/teableio/teable:release.2026-12-10T09-28-30Z.4292` | amd64, arm64 | Stable channel (:latest) resolved to its release tag at generation time |
+| `teable` | `ghcr.io/teableio/teable:release.2026-12-11T10-10-44Z.4309` | amd64, arm64 | Stable channel (:latest) resolved to its release tag at generation time |
 | `teable-sandbox-agent` | `ghcr.io/teableio/teable-sandbox-agent` | - | Prefix only, no tag: at runtime the app pulls `<prefix>:<its own release tag>`, so sandbox hosts need registry access |
 | `teable-app-runtime` | `ghcr.io/teableio/teable-app-runtime:20261102T033513Z` | amd64, arm64 |  |
-| `teable-infra-service` | `ghcr.io/teableio/teable-infra-service:20261210T071722Z` | amd64, arm64 |  |
+| `teable-infra-service` | `ghcr.io/teableio/teable-infra-service:20261211T070036Z` | amd64, arm64 |  |
 | `opensandbox-server` | `ghcr.io/teableio/opensandbox-server:v1.3.0-teable.2` | amd64, arm64 | Sandbox engine 1.3.0, Teable build of upstream 1.3.0 with patches upstream does not include yet. Needs Teable at or above the minimum supported release (see Teable app compatibility) |
 | `opensandbox-ingress` | `ghcr.io/teableio/opensandbox-ingress:v1.3.0-teable.2` | amd64, arm64 | Upstream 1.3.0 code, built from the same commit and tag as the server. |
 | `opensandbox-controller` | `ghcr.io/teableio/opensandbox-controller:v1.3.0` | amd64, arm64 | Upstream 1.3.0 image, mirrored unchanged. Uses the sandbox CRDs and cluster RBAC shipped since v2026.11.32. |
@@ -59,7 +59,7 @@ first-party image is mirrored there with identical tags. Details and offline
 | | Release tag |
 |---|---|
 | Minimum supported | `release.2026-12-03T16-02-08Z.4158` |
-| Verified against | `release.2026-12-10T09-28-30Z.4292` |
+| Verified against | `release.2026-12-11T10-10-44Z.4309` |
 
 The sandbox engine pinned here (1.3.0) needs this app release or later: older apps configured without a sandbox disk limit send a `0Gi` disk request that it rejects, and older apps read a sandbox diagnostics route it no longer serves, so they notice a dead sandbox only after a delay. Upgrade the app first (its data is untouched by app image upgrades).
 
