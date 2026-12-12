@@ -9,6 +9,16 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-12T13-09-16Z.4315
+
+#### Bug Fixes & Improvements
+- Large-scale conditional lookups within the same table are now faster without changing calculation results, even when the first matching record returns a null value.
+- If a table deletion is interrupted, it can be safely retried if no data was deleted. If the deletion outcome cannot be confirmed, Teable preserves the data and relationships and prompts for manual verification. The recovery process also keeps the table list, sidebar, and trash in sync.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-12T13-09-16Z.4315)
+
 ## v2026.12.15 - 2026-12-11
 
 ### Teable release.2026-12-11T10-10-44Z.4309
