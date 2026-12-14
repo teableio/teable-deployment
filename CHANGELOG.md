@@ -9,6 +9,25 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-14T05-09-39Z.4324
+
+#### Feature Updates
+- Administrators can pause, cancel, and resume processing for individual computed fields without blocking updates to other fields. Paused work can resume without losing saved results or pending changes.
+- Table Operations now recommends indexes for same-table conditional lookups, with estimated performance gains, storage costs, and risks. Administrators can review and approve recommendations before queuing index creation.
+
+#### Bug Fixes & Improvements
+- Signing out now keeps users on the login page when password login is disabled and only one identity provider is configured. Automatic redirection still works for expired sessions.
+- Required fields in standard and shared forms now reject empty selections, empty lists, and blank or whitespace-only text. API submissions follow the same rules and return a validation error for empty required values. Zero and false remain valid.
+- Filtered audit logs load faster and show available results when older entries cannot be loaded. The admin view makes it clear when results are incomplete, indicates when more are available, and offers a Retry action.
+- Conditional computed fields update faster by recalculating only affected data when possible. Computed results now stay consistent across concurrent edits, retries, backfills, and linked-table updates.
+- Computed field deletion now tolerates brief calculation conflicts. Deletion and field-type conversion handle concurrent permission edits more reliably and no longer leave partial changes when interrupted.
+- Improved the consistency of record-level permissions across field types and read and write operations.
+- Local agent connections can now recover from temporary connection loss during sign-in renewal.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-14T05-09-39Z.4324)
+
 ## v2026.12.16 - 2026-12-12
 
 ### Teable release.2026-12-12T13-09-16Z.4315
