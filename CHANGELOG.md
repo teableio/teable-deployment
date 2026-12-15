@@ -9,7 +9,7 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
-## Unreleased
+## v2026.12.18 - 2026-12-15
 
 - **Docker: a failed app publish no longer takes the live version offline.** A new
   version now starts next to the one that is serving and takes over only once it
