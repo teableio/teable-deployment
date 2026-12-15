@@ -9,6 +9,13 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Docker: a failed app publish no longer takes the live version offline.** A new
+  version now starts next to the one that is serving and takes over only once it
+  accepts connections. If it cannot be created or exits during startup, the publish
+  fails and the previous version keeps serving. No action needed.
+
 ## v2026.12.17 - 2026-12-14
 
 ### Teable release.2026-12-14T05-09-39Z.4324
