@@ -9,6 +9,17 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-15T09-06-48Z.4352
+
+- Record selectors now wait for Chinese, Japanese, or Korean IME input to complete before searching, preventing “no matching records” from appearing prematurely while the text is still being entered.  
+- Airtable imports now skip unavailable or invalid view configurations in shared links, log the related issues, and continue importing the remaining content instead of getting stuck indefinitely.  
+- Added a pre‑save risk warning for high‑cost calculation fields: it displays the estimated impact, primary risk factors, and optimization suggestions, while still allowing the user to edit or proceed with saving.  
+- Improved `.tea` import: it now ignores display settings and default values that are incompatible with the field import type, preventing a single invalid field from causing the entire Base to fail.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-15T09-06-48Z.4352)
+
 ## v2026.12.18 - 2026-12-15
 
 - **Docker: a failed app publish no longer takes the live version offline.** A new
