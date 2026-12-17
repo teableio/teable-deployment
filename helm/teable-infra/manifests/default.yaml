@@ -1594,7 +1594,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secure-access: 06dcd33889a92e376bff558db5d144f6b6ad5661ba2b2e134c27bd255539b0f4
+        checksum/secure-access: da6e14445ac2e972ac5de1a9761f97be058a8ecc0e068f1362ed46b79aad57fc
       labels:
         app.kubernetes.io/name: opensandbox-ingress-gateway
         app.kubernetes.io/instance: teable
@@ -1667,7 +1667,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-toml: ebf93f1c6b2f14ece9c59b6aa727ad1d24eae9dc977b90f4b2d75598bfe2bb41
+        checksum/config-toml: a41043f12c972583ae2c94028fe6c36b89df67bbd1a06a0189635e5ed900ebb8
         checksum/batchsandbox-template: c1e2c364bbfee5f6fd2a80f821ca6412e7c3675ec3d0aa18b83f64a42b144e3a
       labels:
         app.kubernetes.io/name: opensandbox-server
@@ -1771,7 +1771,7 @@ spec:
     spec:
       containers:
       - name: git-registry
-        image: ghcr.io/teableio/teable-infra-service:20261217T023551Z
+        image: ghcr.io/teableio/teable-infra-service:20261217T025313Z
         imagePullPolicy: IfNotPresent
         command:
         - node
@@ -1869,7 +1869,7 @@ spec:
       serviceAccountName: infra-service
       containers:
       - name: monitor
-        image: ghcr.io/teableio/teable-infra-service:20261217T023551Z
+        image: ghcr.io/teableio/teable-infra-service:20261217T025313Z
         imagePullPolicy: IfNotPresent
         ports:
         - name: http
@@ -3293,7 +3293,7 @@ spec:
       restartPolicy: Never
       containers:
       - name: generate
-        image: ghcr.io/teableio/teable-infra-service:20261217T023551Z
+        image: ghcr.io/teableio/teable-infra-service:20261217T025313Z
         env:
         - name: SECRET_NAME
           value: git-registry-jwt
