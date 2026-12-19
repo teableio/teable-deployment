@@ -1594,7 +1594,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/secure-access: 830ce0fdbad292e0e6735bca2c40c8f78eeb0fb5d9b09a77fc066efe890cca3d
+        checksum/secure-access: 12529340e3227372e65e250ace522f71607995ad751ad8c8c34de0ec30bcc33d
       labels:
         app.kubernetes.io/name: opensandbox-ingress-gateway
         app.kubernetes.io/instance: teable
@@ -1667,7 +1667,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config-toml: 240ca68440ce63fe42e25b4c6a4ef5e76298f0ff2e3495aa0f339c5241c680f6
+        checksum/config-toml: 855cb4342b1ad1b3bd918da0aca45ada34e370905ad836e523f592947cdf8314
         checksum/batchsandbox-template: c1e2c364bbfee5f6fd2a80f821ca6412e7c3675ec3d0aa18b83f64a42b144e3a
       labels:
         app.kubernetes.io/name: opensandbox-server
