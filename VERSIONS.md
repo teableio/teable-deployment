@@ -1,6 +1,6 @@
 # Versions
 
-> Generated for platform release **v2026.12.20** (2026-12-19T06:53:09Z) -- do not edit
+> Generated for platform release **v2026.12.21** (2026-12-19T07:16:08Z) -- do not edit
 > by hand. Machine-readable copy: [`versions.yaml`](versions.yaml)
 > (schema: [`schemas/versions.schema.json`](schemas/versions.schema.json)).
 
@@ -12,7 +12,7 @@ across releases. What changed between releases: [`CHANGELOG.md`](CHANGELOG.md).
 
 | Component | Image | Architectures | Notes |
 |---|---|---|---|
-| `teable` | `ghcr.io/teableio/teable:release.2026-12-16T07-35-40Z.4376` | amd64, arm64 | Stable channel (:latest) resolved to its release tag at generation time |
+| `teable` | `ghcr.io/teableio/teable:release.2026-12-19T05-53-52Z.4424` | amd64, arm64 | Stable channel (:latest) resolved to its release tag at generation time |
 | `teable-sandbox-agent` | `ghcr.io/teableio/teable-sandbox-agent` | - | Prefix only, no tag: at runtime the app pulls `<prefix>:<its own release tag>`, so sandbox hosts need registry access |
 | `teable-app-runtime` | `ghcr.io/teableio/teable-app-runtime:20261102T033513Z` | amd64, arm64 |  |
 | `teable-infra-service` | `ghcr.io/teableio/teable-infra-service:20261217T025313Z` | amd64, arm64 |  |
@@ -59,7 +59,7 @@ first-party image is mirrored there with identical tags. Details and offline
 | | Release tag |
 |---|---|
 | Minimum supported | `release.2026-12-03T16-02-08Z.4158` |
-| Verified against | `release.2026-12-16T07-35-40Z.4376` |
+| Verified against | `release.2026-12-19T05-53-52Z.4424` |
 
 The sandbox engine pinned here (1.3.0) needs this app release or later: older apps configured without a sandbox disk limit send a `0Gi` disk request that it rejects, and older apps read a sandbox diagnostics route it no longer serves, so they notice a dead sandbox only after a delay. Upgrade the app first (its data is untouched by app image upgrades).
 
