@@ -9,6 +9,16 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-19T05-53-52Z.4424
+
+- AI Agent now supports sub-agents with independent contexts, background execution, structured results, custom agents, and writable task branches.
+- AI chat can now discover and invoke connected and enabled MCP tools.
+- After records are restored from the table recycle bin, open grids and row counts update automatically. When bidirectional link conversions occur concurrently, conflicts return a retryable error instead of leaving one side unconverted after a server error.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-19T05-53-52Z.4424)
+
 ## v2026.12.20 - 2026-12-19
 
 ### Teable release.2026-12-16T07-35-40Z.4376
