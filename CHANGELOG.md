@@ -9,6 +9,15 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-19T12-57-11Z.4427
+
+- Users who sign up through an invitation can join the invited space without creating a separate personal space.
+- In the Teable Cloud regional pilot, users with linked accounts can switch between spaces in China and overseas from the space menu. New users can choose a region at sign-up. Each project stays in its space’s region.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-19T12-57-11Z.4427)
+
 ## v2026.12.21 - 2026-12-19
 
 ### Teable release.2026-12-19T05-53-52Z.4424
