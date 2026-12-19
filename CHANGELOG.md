@@ -9,6 +9,14 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-19T13-35-10Z.4428
+
+- Fixed an issue where older spaces could prevent the space switcher from loading the other region’s spaces.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-19T13-35-10Z.4428)
+
 ## v2026.12.22 - 2026-12-19
 
 ### Teable release.2026-12-19T12-57-11Z.4427
