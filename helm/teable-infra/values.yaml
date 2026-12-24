@@ -685,7 +685,7 @@ infraService:
     knativeCompat: true
   namespaceOverride: opensandbox-system
   # Public delivery image so a bare install is turnkey; override with your own build if needed.
-  image: ghcr.io/teableio/teable-infra-service:20261217T025313Z
+  image: ghcr.io/teableio/teable-infra-service:20261224T081101Z
   imagePullPolicy: IfNotPresent
   # Image pull secrets for the infra-service deployment. Each entry: {name: <secret-name>}.
   # imagePullSecrets: []
