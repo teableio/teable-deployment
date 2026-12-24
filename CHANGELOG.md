@@ -9,6 +9,19 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+### Teable release.2026-12-23T13-42-39Z.4470
+
+- **User fields:** Editors who can view space members can search for and save people who belong to other projects in the same space, including through departments. Selecting someone does not grant them access to the current project.
+- **Imports:** When importing Airtable view settings, an invalid shared-base link is flagged before import, with guidance on where to get the right link. Importing a .tea file also handles mismatched number and date formatting by using the default format.
+- **Editable shares:** Selecting a valid collaborator in a user field no longer causes a “user not found” error when saving a new or edited record.
+- **Table and record selection:** Locating a record during touch-screen momentum scrolling no longer pulls the table back; widened cards no longer show unnecessary full-text tooltips; and pressing Esc while composing text no longer closes the link-record picker.
+- **AI Chat:** Consecutive identical successful tool calls are grouped, making long sets of calls easier to browse.
+- **Trash:** If a project or space is restored before permanent deletion takes effect, it is kept rather than deleted.
+
+[Full release notes](https://github.com/teableio/teable/releases/tag/release.2026-12-23T13-42-39Z.4470)
+
 ## v2026.12.23 - 2026-12-19
 
 ### Teable release.2026-12-19T13-35-10Z.4428
