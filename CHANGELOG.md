@@ -9,6 +9,10 @@ channel, with their release notes synced in. Docker installs follow `latest`
 directly; Kubernetes installs receive the refreshed pin via that platform
 release's `versions.yaml`. Hot-swappable; no action needed.
 
+## Unreleased
+
+- **Sandbox TCP protection.** Kubernetes clusters with a compatible node watcher can pause new sandbox placements during TCP memory pressure. Disabled by default. No action needed.
+
 ## v2026.12.24 - 2026-12-24
 
 ### Teable release.2026-12-23T13-42-39Z.4470

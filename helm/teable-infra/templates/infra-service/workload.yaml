@@ -119,10 +119,21 @@ spec:
             - name: SANDBOX_BACKPRESSURE_TAINT_KEY
               value: {{ $bp.taintKey | default "sandbox.teable.io/memory-pressure" | quote }}
             {{- end }}
+            {{- $wu := (get $global "sandboxScheduling" | default dict).warmup | default dict }}
+            {{- $tcp := (get $global "sandboxScheduling" | default dict).tcpGuard | default dict }}
+            {{- if hasKey $tcp "enabled" }}
+            {{- if not (kindIs "bool" $tcp.enabled) }}
+            {{- fail "tcpGuard.enabled must be a boolean" }}
+            {{- end }}
+            {{- if or (eq $bp.taintKey "sandbox.teable.io/tcp-pressure") (eq $wu.taintKey "sandbox.teable.io/tcp-pressure") }}
+            {{- fail "sandbox.teable.io/tcp-pressure is reserved for tcpGuard" }}
+            {{- end }}
+            - name: SANDBOX_TCP_GUARD_ENABLED
+              value: {{ $tcp.enabled | quote }}
+            {{- end }}
             {{- /* New-node warm-up gate (global.sandboxScheduling.warmup): opt-in.
                    The selector and taint key are always passed so that turning
                    the feature off still sweeps leftover taints on startup. */}}
-            {{- $wu := (get $global "sandboxScheduling" | default dict).warmup | default dict }}
             {{- $wuEnabled := eq (toString ($wu.enabled | default false)) "true" }}
             - name: SANDBOX_NODE_WARMUP_ENABLED
               value: {{ ternary "true" "false" $wuEnabled | quote }}

@@ -338,6 +338,11 @@ global:
       lowPercent: 80
       intervalSeconds: 30
       taintKey: "sandbox.teable.io/memory-pressure"
+    # Optional scheduling backpressure on amd64 nodes labeled teable.io/node-pool=sandbox.
+    # Requires an external sandbox-tcp-memory-watch DaemonSet in the OpenSandbox
+    # control namespace. Set enabled to true to opt in, false to clear its taints.
+    # Leave empty when no watcher is installed.
+    tcpGuard: {}
     # Warm-up gate for new sandbox nodes (runs inside infra-service). A node
     # that has just joined gets a NoSchedule taint until it can actually run a
     # sandbox: the listed CSI drivers are registered on it and the preheated
